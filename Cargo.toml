@@ -1,9 +1,14 @@
-[package]
-name = "font_rendering"
+[workspace]
+resolver = "2"
+members = [
+    "crates/font-rendering",
+]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2021"
 
-[dependencies]
+[workspace.dependencies]
 glfw = "0.45"
 gl = "0.14"
 ab_glyph = "0.2"

@@ -1,0 +1,13 @@
+[package]
+name = "font-rendering"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+glfw.workspace = true
+gl.workspace = true
+ab_glyph.workspace = true
+log.workspace = true
+env_logger.workspace = true
+once_cell.workspace = true
+image.workspace = true
