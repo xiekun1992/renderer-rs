@@ -1,13 +1,8 @@
-mod css_parser;
-mod dom;
-mod html_parser;
-mod layout;
-mod renderer;
-
-use css_parser::CssStylesheet;
-use html_parser::{HtmlParser, print_dom};
-use layout::{LayoutEngine, print_layout_box};
-use renderer::{Renderer, TextRenderer};
+use layout_engine::bbox::print_element_layout;
+use layout_engine::css_parser::CssStylesheet;
+use layout_engine::html_parser::{HtmlParser, print_dom};
+use layout_engine::layout::{LayoutEngine, print_layout_box};
+use layout_engine::renderer::{Renderer, TextRenderer};
 
 fn main() {
     env_logger::init();
@@ -145,6 +140,10 @@ fn main() {
 
     println!("Layout Tree:");
     print_layout_box(&layout_tree, 0);
+
+    println!("\n--- Element Layout (Bounding Boxes) ---\n");
+    let element_layout = layout_engine::bbox::ElementLayout::from_layout_box(&layout_tree);
+    print_element_layout(&element_layout, 0);
 
     println!("\n--- Text Renderer Output ---\n");
     TextRenderer::render(&layout_tree, 0);
