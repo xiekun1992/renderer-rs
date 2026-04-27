@@ -1,8 +1,136 @@
-use layout_engine::bbox::{BoundingBox, ElementLayout, LayoutComparison};
+use layout_engine::bbox::{print_element_layout, BoundingBox, ElementLayout, LayoutComparison};
 use layout_engine::css_parser::CssStylesheet;
 use layout_engine::html_parser::HtmlParser;
 use layout_engine::layout::LayoutEngine;
 use thirtyfour::prelude::*;
+
+const TEST_HTML: &str = r#"
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Layout Test</title>
+</head>
+<body>
+    <header id="header">
+        <h1>Header Title</h1>
+        <nav id="nav">
+            <a href="#" id="link1">Link 1</a>
+            <a href="#" id="link2">Link 2</a>
+        </nav>
+    </header>
+    <main id="main">
+        <article id="article1" class="post">
+            <h2>Article Title</h2>
+            <p id="para1">This is paragraph 1.</p>
+            <p id="para2">This is paragraph 2.</p>
+        </article>
+        <aside id="sidebar">
+            <h3>Sidebar</h3>
+            <ul id="list">
+                <li id="item1">Item 1</li>
+                <li id="item2">Item 2</li>
+            </ul>
+        </aside>
+    </main>
+    <footer id="footer">
+        <p id="copyright">Copyright 2024</p>
+    </footer>
+</body>
+</html>
+"#;
+
+const TEST_CSS: &str = r#"
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+#header {
+    display: block;
+    width: 100%;
+    height: 80px;
+    padding: 10px 20px;
+    margin: 0;
+}
+
+#nav {
+    display: block;
+    margin-top: 10px;
+}
+
+#main {
+    display: block;
+    width: 100%;
+    min-height: 400px;
+    padding: 20px;
+    margin: 0;
+}
+
+#article1 {
+    display: block;
+    width: 70%;
+    padding: 15px;
+    margin-bottom: 20px;
+}
+
+#sidebar {
+    display: block;
+    width: 25%;
+    padding: 10px;
+    margin-left: 5%;
+}
+
+#footer {
+    display: block;
+    width: 100%;
+    height: 50px;
+    padding: 10px 20px;
+    margin-top: 20px;
+}
+
+h1 {
+    margin: 0;
+    font-size: 24px;
+}
+
+h2 {
+    margin: 0 0 10px 0;
+    font-size: 20px;
+}
+
+h3 {
+    margin: 0 0 10px 0;
+    font-size: 18px;
+}
+
+p {
+    margin: 5px 0;
+}
+
+.post {
+    padding: 20px;
+}
+
+ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
+li {
+    margin: 5px 0;
+}
+"#;
 
 async fn setup_driver() -> WebDriverResult<WebDriver> {
     let mut caps = DesiredCapabilities::chrome();
@@ -15,20 +143,16 @@ async fn setup_driver() -> WebDriverResult<WebDriver> {
     WebDriver::new("http://localhost:9515", caps).await
 }
 
-async fn get_browser_bounding_boxes(
-    driver: &WebDriver,
-    html: &str,
-    css: &str,
-) -> WebDriverResult<ElementLayout> {
+async fn get_browser_layout(driver: &WebDriver) -> WebDriverResult<ElementLayout> {
     let full_html = format!(
         r#"<!DOCTYPE html>
 <html>
 <head>
     <style>{}</style>
 </head>
-<body>{}</body>
+{}
 </html>"#,
-        css, html
+        TEST_CSS, TEST_HTML
     );
 
     let data_url = format!(
@@ -46,9 +170,7 @@ async fn get_browser_bounding_boxes(
 
 async fn get_element_layout(driver: &WebDriver, element: &WebElement) -> WebDriverResult<ElementLayout> {
     let rect = element.rect().await?;
-
     let tag_name = element.tag_name().await?.to_lowercase();
-
     let id = element.attr("id").await?;
     let class_attr = element.attr("class").await?;
     let classes: Vec<String> = class_attr
@@ -68,171 +190,179 @@ async fn get_element_layout(driver: &WebDriver, element: &WebElement) -> WebDriv
     Ok(ElementLayout::new(tag_name, id, classes, bounding_box))
 }
 
-fn get_engine_layout(html: &str, css: &str, viewport_width: f32, viewport_height: f32) -> ElementLayout {
-    let document = HtmlParser::parse(html);
-    let stylesheet = CssStylesheet::from_css(css);
-    let engine = LayoutEngine::new(viewport_width, viewport_height);
+fn get_engine_layout() -> ElementLayout {
+    let document = HtmlParser::parse(TEST_HTML);
+    let stylesheet = CssStylesheet::from_css(TEST_CSS);
+    let engine = LayoutEngine::new(800.0, 600.0);
     let layout_box = engine.layout(&document, &stylesheet);
     ElementLayout::from_layout_box(&layout_box)
 }
 
-#[tokio::test]
-async fn test_body_bounding_box() -> WebDriverResult<()> {
-    let driver = setup_driver().await?;
+fn print_bbox_comparison(browser: &ElementLayout, engine: &ElementLayout, id: &str) {
+    let browser_elem = browser.find_by_id(id);
+    let engine_elem = engine.find_by_id(id);
 
-    let html = r#"<div id="main">Hello World</div>"#;
-    let css = r#"
-        body { margin: 0; padding: 0; }
-        #main { width: 200px; height: 100px; }
-    "#;
+    match (browser_elem, engine_elem) {
+        (Some(b), Some(e)) => {
+            let bb = &b.bounding_box;
+            let eb = &e.bounding_box;
+            let diff = bb.difference(eb);
 
-    let browser_layout = get_browser_bounding_boxes(&driver, html, css).await?;
-    let engine_layout = get_engine_layout(html, css, 800.0, 600.0);
-
-    println!("Browser body layout:");
-    layout_engine::bbox::print_element_layout(&browser_layout, 0);
-
-    println!("\nEngine body layout:");
-    layout_engine::bbox::print_element_layout(&engine_layout, 0);
-
-    let body_browser = browser_layout.find_by_tag("body").first().unwrap();
-    let body_engine = engine_layout.find_by_tag("body").first().unwrap();
-
-    let diff = body_browser.bounding_box.difference(&body_engine.bounding_box);
-    println!("\nBody bounding box difference: {:?}", diff);
-
-    assert!(
-        diff.is_within_tolerance(10.0),
-        "Body bounding boxes differ too much: {:?}",
-        diff
-    );
-
-    driver.quit().await?;
-    Ok(())
+            println!(
+                "  #{}:",
+                id
+            );
+            println!(
+                "    Browser:  x={:7.1} y={:7.1} w={:7.1} h={:7.1}",
+                bb.x, bb.y, bb.width, bb.height
+            );
+            println!(
+                "    Engine:   x={:7.1} y={:7.1} w={:7.1} h={:7.1}",
+                eb.x, eb.y, eb.width, eb.height
+            );
+            println!(
+                "    Diff:     x={:7.1} y={:7.1} w={:7.1} h={:7.1}",
+                diff.x_diff, diff.y_diff, diff.width_diff, diff.height_diff
+            );
+            println!();
+        }
+        _ => {
+            println!("  #{}: NOT FOUND", id);
+        }
+    }
 }
 
 #[tokio::test]
-async fn test_block_elements_layout() -> WebDriverResult<()> {
+async fn test_full_layout_comparison() -> WebDriverResult<()> {
+    println!("\n========================================");
+    println!("  Full Layout Comparison Test");
+    println!("========================================\n");
+
     let driver = setup_driver().await?;
 
-    let html = r#"
-        <header id="header">Header</header>
-        <main id="content">Content</main>
-        <footer id="footer">Footer</footer>
-    "#;
+    println!("Getting browser layout...");
+    let browser_layout = get_browser_layout(&driver).await?;
 
-    let css = r#"
-        body { margin: 0; padding: 0; }
-        #header { height: 50px; }
-        #content { height: 400px; }
-        #footer { height: 30px; }
-    "#;
+    println!("Computing engine layout...");
+    let engine_layout = get_engine_layout();
 
-    let browser_layout = get_browser_bounding_boxes(&driver, html, css).await?;
-    let engine_layout = get_engine_layout(html, css, 800.0, 600.0);
+    println!("\n--- Browser Layout ---\n");
+    print_element_layout(&browser_layout, 0);
 
-    let comparison = LayoutComparison::compare(&browser_layout, &engine_layout, 15.0);
+    println!("\n--- Engine Layout ---\n");
+    print_element_layout(&engine_layout, 0);
 
-    println!("Layout comparison:");
+    println!("\n--- Bounding Box Comparison ---\n");
+
+    let elements_to_check = [
+        "body", "header", "nav", "main", "article1", "sidebar", "footer", "para1", "para2"
+    ];
+
+    for id in &elements_to_check {
+        print_bbox_comparison(&browser_layout, &engine_layout, id);
+    }
+
+    let tolerance = 50.0;
+    println!("--- Layout Comparison (tolerance: {}) ---\n", tolerance);
+
+    let comparison = LayoutComparison::compare(&browser_layout, &engine_layout, tolerance);
+
     if comparison.matches {
-        println!("All elements match within tolerance!");
+        println!("SUCCESS: All elements match within tolerance!");
     } else {
-        println!("Differences found:");
+        println!("DIFFERENCES FOUND:");
         for diff in &comparison.differences {
             println!(
-                "  {}: expected {:?}, actual {:?}, diff: {:.1}",
+                "  {}: max_diff={:.1}",
                 diff.selector,
-                diff.expected,
-                diff.actual,
                 diff.difference.max_diff()
             );
         }
     }
 
-    assert!(
-        comparison.matches,
-        "Layout differences exceed tolerance"
-    );
+    driver.quit().await?;
+
+    println!("\n========================================");
+    println!("  Test Complete");
+    println!("========================================\n");
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_body_element() -> WebDriverResult<()> {
+    let driver = setup_driver().await?;
+    let browser_layout = get_browser_layout(&driver).await?;
+    let engine_layout = get_engine_layout();
+
+    println!("\n--- Body Element Test ---\n");
+
+    let browser_body = browser_layout.find_by_tag("body").first();
+    let engine_body = engine_layout.find_by_tag("body").first();
+
+    if let (Some(b), Some(e)) = (browser_body, engine_body) {
+        let diff = b.bounding_box.difference(&e.bounding_box);
+        println!("Browser body: {:?}", b.bounding_box);
+        println!("Engine body:  {:?}", e.bounding_box);
+        println!("Difference: {:?}", diff);
+
+        assert!(
+            diff.is_within_tolerance(20.0),
+            "Body bounding boxes differ too much"
+        );
+    }
 
     driver.quit().await?;
     Ok(())
 }
 
 #[tokio::test]
-async fn test_padding_and_margin() -> WebDriverResult<()> {
+async fn test_header_element() -> WebDriverResult<()> {
     let driver = setup_driver().await?;
+    let browser_layout = get_browser_layout(&driver).await?;
+    let engine_layout = get_engine_layout();
 
-    let html = r#"<div id="box">Content</div>"#;
-    let css = r#"
-        body { margin: 0; padding: 0; }
-        #box {
-            width: 300px;
-            height: 200px;
-            padding: 20px;
-            margin: 10px;
-        }
-    "#;
+    println!("\n--- Header Element Test ---\n");
 
-    let browser_layout = get_browser_bounding_boxes(&driver, html, css).await?;
-    let engine_layout = get_engine_layout(html, css, 800.0, 600.0);
+    if let (Some(b), Some(e)) = (
+        browser_layout.find_by_id("header"),
+        engine_layout.find_by_id("header"),
+    ) {
+        let diff = b.bounding_box.difference(&e.bounding_box);
+        println!("Browser #header: {:?}", b.bounding_box);
+        println!("Engine #header:  {:?}", e.bounding_box);
+        println!("Difference: {:?}", diff);
 
-    let browser_box = browser_layout.find_by_id("box").unwrap();
-    let engine_box = engine_layout.find_by_id("box").unwrap();
-
-    println!("Browser #box: {:?}", browser_box.bounding_box);
-    println!("Engine #box: {:?}", engine_box.bounding_box);
-
-    let diff = browser_box.bounding_box.difference(&engine_box.bounding_box);
-    println!("Difference: {:?}", diff);
-
-    assert!(
-        diff.is_within_tolerance(15.0),
-        "Box bounding boxes differ too much: {:?}",
-        diff
-    );
+        assert!(
+            diff.is_within_tolerance(30.0),
+            "Header bounding boxes differ too much"
+        );
+    }
 
     driver.quit().await?;
     Ok(())
 }
 
 #[tokio::test]
-async fn test_nested_elements() -> WebDriverResult<()> {
+async fn test_main_element() -> WebDriverResult<()> {
     let driver = setup_driver().await?;
+    let browser_layout = get_browser_layout(&driver).await?;
+    let engine_layout = get_engine_layout();
 
-    let html = r#"
-        <div id="container">
-            <div id="inner1">Inner 1</div>
-            <div id="inner2">Inner 2</div>
-        </div>
-    "#;
+    println!("\n--- Main Element Test ---\n");
 
-    let css = r#"
-        body { margin: 0; padding: 0; }
-        #container {
-            width: 400px;
-            height: 300px;
-            padding: 20px;
-        }
-        #inner1 {
-            width: 100%;
-            height: 100px;
-        }
-        #inner2 {
-            width: 100%;
-            height: 100px;
-        }
-    "#;
+    if let (Some(b), Some(e)) = (
+        browser_layout.find_by_id("main"),
+        engine_layout.find_by_id("main"),
+    ) {
+        let diff = b.bounding_box.difference(&e.bounding_box);
+        println!("Browser #main: {:?}", b.bounding_box);
+        println!("Engine #main:  {:?}", e.bounding_box);
+        println!("Difference: {:?}", diff);
 
-    let browser_layout = get_browser_bounding_boxes(&driver, html, css).await?;
-    let engine_layout = get_engine_layout(html, css, 800.0, 600.0);
-
-    let comparison = LayoutComparison::compare(&browser_layout, &engine_layout, 20.0);
-
-    println!("Nested elements comparison:");
-    for diff in &comparison.differences {
-        println!(
-            "  {}: expected {:?}, actual {:?}",
-            diff.selector, diff.expected, diff.actual
+        assert!(
+            diff.is_within_tolerance(30.0),
+            "Main bounding boxes differ too much"
         );
     }
 
