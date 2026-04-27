@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/font-rendering",
+    "crates/layout-engine",
 ]
 
 [workspace.package]
@@ -16,6 +17,11 @@ log = "0.4"
 env_logger = "0.11"
 once_cell = "1.20"
 image = "0.25"
+html5ever = "0.27"
+markup5ever = "0.12"
+cssparser = "0.34"
+selectors = "0.26"
+typed-arena = "2.0"
 
 [profile.release]
 opt-level = 3

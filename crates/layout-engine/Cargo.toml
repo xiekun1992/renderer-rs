@@ -1,0 +1,16 @@
+[package]
+name = "layout-engine"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+html5ever.workspace = true
+markup5ever.workspace = true
+cssparser.workspace = true
+selectors.workspace = true
+typed-arena.workspace = true
+log.workspace = true
+env_logger.workspace = true
+
+[dev-dependencies]
+pretty_assertions = "1.4"
