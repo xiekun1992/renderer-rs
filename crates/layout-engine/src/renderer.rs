@@ -1,4 +1,4 @@
-use crate::layout::{LayoutBox, Rect};
+use crate::layout::LayoutBox;
 
 pub struct Renderer {
     width: usize,
@@ -57,15 +57,15 @@ impl TextRenderer {
     pub fn render(layout_box: &LayoutBox, indent: usize) {
         let prefix = "  ".repeat(indent);
 
-        let (type_str, content) = match &layout_box.box_type {
+        let type_str = match &layout_box.box_type {
             crate::layout::BoxType::BlockNode(elem) => {
-                (format!("Block({})", elem.tag_name), None)
+                format!("Block({})", elem.tag_name)
             }
             crate::layout::BoxType::InlineNode(elem) => {
-                (format!("Inline({})", elem.tag_name), None)
+                format!("Inline({})", elem.tag_name)
             }
             crate::layout::BoxType::AnonymousBlock => {
-                ("Text".to_string(), None)
+                "Text".to_string()
             }
         };
 

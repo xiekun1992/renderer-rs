@@ -1,6 +1,4 @@
-use cssparser::{Parser, ParserInput, Rule, Stylesheet, ToCss};
-use selectors::attr::AttrSelectorOperator;
-use selectors::parser::{Selector, SelectorList, SelectorParseErrorKind};
+use cssparser::{Parser, ParserInput};
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -24,37 +22,130 @@ impl CssStylesheet {
         let mut input = ParserInput::new(css);
         let mut parser = Parser::new(&mut input);
 
-        let css_stylesheet = Stylesheet::parse(
-            &mut parser,
-            cssparser::StyleSheetParserOptions::default(),
-        );
+        let mut current_selectors: Vec<String> = Vec::new();
+        let mut current_declarations: HashMap<String, String> = HashMap::new();
+        let mut in_rule = false;
 
-        for rule in css_stylesheet.rules.0 {
-            if let Rule::StyleRule(style_rule) = rule {
-                let selectors: Vec<String> = style_rule
-                    .selectors
-                    .0
-                    .iter()
-                    .map(|s| s.to_css_string())
-                    .collect();
-
-                let mut declarations = HashMap::new();
-                for declaration in style_rule.block.read_with(cssparser::ParserContext::default()).declarations() {
-                    let property = declaration.property().to_string();
-                    let value = declaration.value().to_css_string();
-                    declarations.insert(property, value);
+        while let Ok(token) = parser.next_including_whitespace_and_comments() {
+            match token {
+                cssparser::Token::Ident(ident) => {
+                    if !in_rule {
+                        current_selectors.push(ident.to_string());
+                    }
                 }
+                cssparser::Token::Colon => {
+                    // Start of declaration value
+                }
+                cssparser::Token::Semicolon => {
+                    // End of declaration
+                }
+                cssparser::Token::CurlyBracketBlock => {
+                    if !in_rule && !current_selectors.is_empty() {
+                        in_rule = true;
+                        current_declarations.clear();
+                    }
+                }
+                cssparser::Token::CloseCurlyBracket => {
+                    if in_rule {
+                        in_rule = false;
+                        if !current_selectors.is_empty() && !current_declarations.is_empty() {
+                            stylesheet.rules.push(CssRule {
+                                selectors: current_selectors.clone(),
+                                declarations: current_declarations.clone(),
+                            });
+                        }
+                        current_selectors.clear();
+                        current_declarations.clear();
+                    }
+                }
+                _ => {}
+            }
+        }
 
-                if !selectors.is_empty() && !declarations.is_empty() {
-                    stylesheet.rules.push(CssRule {
-                        selectors,
-                        declarations,
-                    });
+        let mut result = Self::new();
+        let mut current_pos = 0;
+        let css_chars: Vec<char> = css.chars().collect();
+
+        while current_pos < css_chars.len() {
+            if let Some(rule_start) = Self::find_rule_start(&css_chars, current_pos) {
+                if let Some(rule_end) = Self::find_rule_end(&css_chars, rule_start) {
+                    let selector_text: String = css_chars[current_pos..rule_start]
+                        .iter()
+                        .collect();
+                    let selectors: Vec<String> = selector_text
+                        .split(',')
+                        .map(|s| s.trim().to_string())
+                        .filter(|s| !s.is_empty())
+                        .collect();
+
+                    let body: String = css_chars[rule_start + 1..rule_end]
+                        .iter()
+                        .collect();
+                    let declarations = Self::parse_declarations(&body);
+
+                    if !selectors.is_empty() && !declarations.is_empty() {
+                        result.rules.push(CssRule {
+                            selectors,
+                            declarations,
+                        });
+                    }
+
+                    current_pos = rule_end + 1;
+                } else {
+                    break;
+                }
+            } else {
+                break;
+            }
+        }
+
+        result
+    }
+
+    fn find_rule_start(chars: &[char], start: usize) -> Option<usize> {
+        for i in start..chars.len() {
+            if chars[i] == '{' {
+                return Some(i);
+            }
+        }
+        None
+    }
+
+    fn find_rule_end(chars: &[char], start: usize) -> Option<usize> {
+        let mut depth = 0;
+        for i in start..chars.len() {
+            if chars[i] == '{' {
+                depth += 1;
+            } else if chars[i] == '}' {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(i);
+                }
+            }
+        }
+        None
+    }
+
+    fn parse_declarations(body: &str) -> HashMap<String, String> {
+        let mut declarations = HashMap::new();
+
+        for declaration in body.split(';') {
+            let declaration = declaration.trim();
+            if declaration.is_empty() {
+                continue;
+            }
+
+            if let Some(colon_pos) = declaration.find(':') {
+                let property = declaration[..colon_pos].trim().to_string();
+                let value = declaration[colon_pos + 1..].trim().to_string();
+
+                if !property.is_empty() && !value.is_empty() {
+                    declarations.insert(property, value);
                 }
             }
         }
 
-        stylesheet
+        declarations
     }
 
     pub fn find_matching_rules(&self, element: &crate::dom::ElementData) -> Vec<&CssRule> {
@@ -86,7 +177,7 @@ impl CssStylesheet {
             return element.classes().contains(&class);
         }
 
-        if selector == element.tag_name.to_lowercase() {
+        if selector.to_lowercase() == element.tag_name.to_lowercase() {
             return true;
         }
 
@@ -95,7 +186,7 @@ impl CssStylesheet {
             if parts.len() == 2 {
                 let tag = parts[0];
                 let class = parts[1];
-                return element.tag_name.to_lowercase() == tag
+                return element.tag_name.to_lowercase() == tag.to_lowercase()
                     && element.classes().contains(&class);
             }
         }
@@ -105,7 +196,7 @@ impl CssStylesheet {
             if parts.len() == 2 {
                 let tag = parts[0];
                 let id = parts[1];
-                return element.tag_name.to_lowercase() == tag
+                return element.tag_name.to_lowercase() == tag.to_lowercase()
                     && element.id().map(|e| e == id).unwrap_or(false);
             }
         }

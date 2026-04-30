@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Siblings Layout Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            width: 800px;
+            height: 600px;
+        }
+        
+        #row1 {
+            width: 800px;
+            height: 100px;
+        }
+        
+        #box1 {
+            width: 200px;
+            height: 100px;
+            background-color: red;
+        }
+        
+        #box2 {
+            width: 300px;
+            height: 100px;
+            background-color: blue;
+        }
+        
+        #box3 {
+            width: 150px;
+            height: 100px;
+            background-color: green;
+        }
+        
+        #row2 {
+            width: 800px;
+            height: 200px;
+        }
+        
+        #left {
+            width: 400px;
+            height: 200px;
+            background-color: yellow;
+        }
+        
+        #right {
+            width: 400px;
+            height: 200px;
+            background-color: purple;
+        }
+        
+        #footer {
+            width: 800px;
+            height: 50px;
+            background-color: gray;
+        }
+    </style>
+</head>
+<body>
+    <div id="row1">
+        <div id="box1"></div>
+        <div id="box2"></div>
+        <div id="box3"></div>
+    </div>
+    <div id="row2">
+        <div id="left"></div>
+        <div id="right"></div>
+    </div>
+    <div id="footer"></div>
+</body>
+</html>

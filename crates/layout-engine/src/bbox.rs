@@ -258,6 +258,16 @@ impl LayoutComparison {
 }
 
 pub fn print_element_layout(layout: &ElementLayout, indent: usize) {
+    print_element_layout_internal(layout, indent, true);
+}
+
+fn print_element_layout_internal(layout: &ElementLayout, indent: usize, is_root: bool) {
+    let has_valid_bbox = layout.bounding_box.width > 0.0 || layout.bounding_box.height > 0.0;
+    
+    if !is_root && !has_valid_bbox {
+        return;
+    }
+    
     let prefix = "  ".repeat(indent);
     let id_str = layout
         .id
@@ -277,6 +287,6 @@ pub fn print_element_layout(layout: &ElementLayout, indent: usize) {
     );
 
     for child in &layout.children {
-        print_element_layout(child, indent + 1);
+        print_element_layout_internal(child, indent + 1, false);
     }
 }

@@ -6,6 +6,7 @@ edition.workspace = true
 [dependencies]
 html5ever.workspace = true
 markup5ever.workspace = true
+markup5ever_rcdom = "0.3"
 cssparser.workspace = true
 selectors.workspace = true
 typed-arena.workspace = true
@@ -19,5 +20,5 @@ pretty_assertions = "1.4"
 thirtyfour = "0.31"
 tokio = { version = "1.0", features = ["full"] }
 urlencoding = "2.1"
-reqwest = { version = "0.11", features = ["blocking"] }
+reqwest = { version = "0.11", features = ["blocking", "json"] }
 zip = "0.6"

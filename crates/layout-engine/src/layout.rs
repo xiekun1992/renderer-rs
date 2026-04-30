@@ -1,6 +1,5 @@
 use crate::css_parser::{ComputedStyle, CssStylesheet};
 use crate::dom::{ElementData, Node, NodeType};
-use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DisplayType {
@@ -129,7 +128,7 @@ impl LayoutEngine {
     }
 
     pub fn layout(&self, root: &Node, stylesheet: &CssStylesheet) -> LayoutBox {
-        let mut containing_block = Rect::new(
+        let containing_block = Rect::new(
             0.0,
             0.0,
             self.viewport_width,
@@ -137,12 +136,152 @@ impl LayoutEngine {
         );
 
         let mut layout_root = self.build_layout_tree(root, stylesheet);
+        
+        let html_box = Self::find_html_layout(&mut layout_root);
+        if let Some(html) = html_box {
+            html.content_rect = Rect::new(0.0, 0.0, self.viewport_width, self.viewport_height);
+            
+            let body_box = Self::find_body_layout_in(html);
+            if let Some(body) = body_box {
+                self.layout_body(body, &containing_block);
+            }
+            return layout_root;
+        }
+        
+        let body_box = Self::find_body_layout(&mut layout_root);
+        if let Some(body) = body_box {
+            self.layout_body(body, &containing_block);
+            return layout_root;
+        }
+        
         self.layout_box(&mut layout_root, &containing_block);
         layout_root
+    }
+    
+    fn find_html_layout(layout_box: &mut LayoutBox) -> Option<&mut LayoutBox> {
+        match &layout_box.box_type {
+            BoxType::BlockNode(elem) | BoxType::InlineNode(elem) => {
+                if elem.tag_name.eq_ignore_ascii_case("html") {
+                    return Some(layout_box);
+                }
+            }
+            _ => {}
+        }
+        
+        for child in &mut layout_box.children {
+            if let Some(found) = Self::find_html_layout(child) {
+                return Some(found);
+            }
+        }
+        
+        None
+    }
+    
+    fn find_body_layout_in(layout_box: &mut LayoutBox) -> Option<&mut LayoutBox> {
+        match &layout_box.box_type {
+            BoxType::BlockNode(elem) | BoxType::InlineNode(elem) => {
+                if elem.tag_name.eq_ignore_ascii_case("body") {
+                    return Some(layout_box);
+                }
+            }
+            _ => {}
+        }
+        
+        for child in &mut layout_box.children {
+            if let Some(found) = Self::find_body_layout_in(child) {
+                return Some(found);
+            }
+        }
+        
+        None
+    }
+    
+    fn find_body_layout(layout_box: &mut LayoutBox) -> Option<&mut LayoutBox> {
+        match &layout_box.box_type {
+            BoxType::BlockNode(elem) | BoxType::InlineNode(elem) => {
+                if elem.tag_name.eq_ignore_ascii_case("body") {
+                    return Some(layout_box);
+                }
+            }
+            _ => {}
+        }
+        
+        for child in &mut layout_box.children {
+            if let Some(found) = Self::find_body_layout(child) {
+                return Some(found);
+            }
+        }
+        
+        None
+    }
+    
+    fn layout_body(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
+        let width = containing_block.width;
+        
+        layout_box.content_rect.x = containing_block.x;
+        layout_box.content_rect.y = containing_block.y;
+        layout_box.content_rect.width = width;
+        
+        let content_x = containing_block.x + layout_box.dimensions.padding.left;
+        let content_width = width - layout_box.dimensions.padding.horizontal();
+        
+        let mut y = containing_block.y;
+        let mut total_height = 0.0_f32;
+
+        for child in &mut layout_box.children {
+            if Self::is_text_only(child) {
+                continue;
+            }
+            
+            let child_containing_block = Rect::new(
+                content_x,
+                y + layout_box.dimensions.padding.top,
+                content_width,
+                containing_block.height,
+            );
+
+            self.layout_box(child, &child_containing_block);
+
+            y += child.content_rect.height
+                + child.dimensions.margin.vertical()
+                + child.dimensions.padding.vertical()
+                + child.dimensions.border.vertical();
+            total_height += child.content_rect.height
+                + child.dimensions.margin.vertical()
+                + child.dimensions.padding.vertical()
+                + child.dimensions.border.vertical();
+        }
+
+        let height = if layout_box.dimensions.height > 0.0 {
+            layout_box.dimensions.height
+        } else {
+            total_height + layout_box.dimensions.padding.vertical()
+        };
+
+        layout_box.content_rect.height = height;
+    }
+    
+    fn is_text_only(layout_box: &LayoutBox) -> bool {
+        matches!(layout_box.box_type, BoxType::AnonymousBlock) 
+            && layout_box.content_rect.width == 0.0 
+            && layout_box.content_rect.height == 0.0
     }
 
     fn build_layout_tree(&self, node: &Node, stylesheet: &CssStylesheet) -> LayoutBox {
         match &node.node_type {
+            NodeType::Document => {
+                let mut layout_box = LayoutBox::new(
+                    BoxType::AnonymousBlock,
+                    ComputedStyle::new(),
+                );
+
+                for child in &node.children {
+                    let child_box = self.build_layout_tree(child, stylesheet);
+                    layout_box.children.push(child_box);
+                }
+
+                layout_box
+            }
             NodeType::Element(element) => {
                 let mut style = ComputedStyle::new();
 
@@ -325,9 +464,14 @@ impl LayoutEngine {
                 - layout_box.dimensions.border.horizontal()
         };
 
-        let mut y = containing_block.y + layout_box.dimensions.margin.top;
+        let start_y = containing_block.y + layout_box.dimensions.margin.top;
+        let mut y = start_y;
 
         for child in &mut layout_box.children {
+            if Self::is_text_only(child) {
+                continue;
+            }
+            
             let child_containing_block = Rect::new(
                 containing_block.x + layout_box.dimensions.margin.left
                     + layout_box.dimensions.padding.left
@@ -348,16 +492,12 @@ impl LayoutEngine {
         let height = if layout_box.dimensions.height > 0.0 {
             layout_box.dimensions.height
         } else {
-            y - containing_block.y - layout_box.dimensions.margin.top
+            y - start_y
         };
 
         layout_box.content_rect = Rect::new(
-            containing_block.x + layout_box.dimensions.margin.left
-                + layout_box.dimensions.border.left
-                + layout_box.dimensions.padding.left,
-            containing_block.y + layout_box.dimensions.margin.top
-                + layout_box.dimensions.border.top
-                + layout_box.dimensions.padding.top,
+            containing_block.x,
+            start_y,
             width,
             height,
         );
@@ -366,8 +506,8 @@ impl LayoutEngine {
     fn layout_inline(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
         let mut x = containing_block.x;
         let mut y = containing_block.y;
-        let mut line_height = 0.0;
-        let mut max_width = 0.0;
+        let mut line_height = 0.0_f32;
+        let mut max_width = 0.0_f32;
 
         for child in &mut layout_box.children {
             let child_containing_block = Rect::new(x, y, containing_block.width, containing_block.height);
@@ -396,12 +536,34 @@ impl LayoutEngine {
     }
 
     fn layout_anonymous(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
+        let mut y = containing_block.y;
+        let mut max_width = 0.0_f32;
+        let mut total_height = 0.0_f32;
+
+        for child in &mut layout_box.children {
+            let child_containing_block = Rect::new(
+                containing_block.x,
+                y,
+                containing_block.width,
+                containing_block.height,
+            );
+            
+            self.layout_box(child, &child_containing_block);
+            
+            max_width = max_width.max(child.content_rect.width);
+            total_height += child.content_rect.height;
+            y = child.content_rect.y + child.content_rect.height;
+        }
+
         if layout_box.content_rect.width == 0.0 {
-            layout_box.content_rect.width = containing_block.width;
+            layout_box.content_rect.width = if max_width > 0.0 { max_width } else { containing_block.width };
         }
         if layout_box.content_rect.height == 0.0 {
-            layout_box.content_rect.height = 16.0;
+            layout_box.content_rect.height = if total_height > 0.0 { total_height } else { 16.0 };
         }
+        
+        layout_box.content_rect.x = containing_block.x;
+        layout_box.content_rect.y = containing_block.y;
     }
 }
 

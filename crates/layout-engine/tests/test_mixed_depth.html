@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Mixed Depth Layout Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            width: 800px;
+            height: 600px;
+        }
+        
+        #header {
+            width: 800px;
+            height: 80px;
+            background-color: #333;
+        }
+        
+        #content {
+            width: 800px;
+            height: 400px;
+        }
+        
+        #sidebar {
+            width: 200px;
+            height: 400px;
+            background-color: #666;
+        }
+        
+        #main {
+            width: 600px;
+            height: 400px;
+        }
+        
+        #article {
+            width: 600px;
+            height: 300px;
+            background-color: #999;
+        }
+        
+        #article-header {
+            width: 600px;
+            height: 50px;
+            background-color: #aaa;
+        }
+        
+        #article-body {
+            width: 600px;
+            height: 200px;
+        }
+        
+        #paragraph1 {
+            width: 600px;
+            height: 100px;
+            background-color: #ccc;
+        }
+        
+        #paragraph2 {
+            width: 600px;
+            height: 100px;
+            background-color: #bbb;
+        }
+        
+        #article-footer {
+            width: 600px;
+            height: 50px;
+            background-color: #888;
+        }
+        
+        #comments {
+            width: 600px;
+            height: 100px;
+            background-color: #777;
+        }
+        
+        #footer {
+            width: 800px;
+            height: 120px;
+            background-color: #444;
+        }
+    </style>
+</head>
+<body>
+    <div id="header"></div>
+    <div id="content">
+        <div id="sidebar"></div>
+        <div id="main">
+            <div id="article">
+                <div id="article-header"></div>
+                <div id="article-body">
+                    <div id="paragraph1"></div>
+                    <div id="paragraph2"></div>
+                </div>
+                <div id="article-footer"></div>
+            </div>
+            <div id="comments"></div>
+        </div>
+    </div>
+    <div id="footer"></div>
+</body>
+</html>

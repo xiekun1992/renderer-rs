@@ -1,8 +1,9 @@
-use crate::dom::{Document, ElementData, Node, NodeType};
+use crate::dom::{Document, Node, NodeType};
 use html5ever::parse_document;
 use html5ever::tendril::TendrilSink;
 use markup5ever_rcdom::{Handle, NodeData, RcDom};
 use std::collections::HashMap;
+use std::ops::Deref;
 
 pub struct HtmlParser;
 
@@ -54,7 +55,7 @@ impl HtmlParser {
                 }
             }
             NodeData::Comment { contents } => {
-                Node::new(NodeType::Comment(contents.borrow().to_string()))
+                Node::new(NodeType::Comment(contents.deref().to_string()))
             }
             _ => Node::new(NodeType::Document),
         }
@@ -118,7 +119,7 @@ mod tests {
         let html = r#"<div id="main" class="container"></div>"#;
         let doc = HtmlParser::parse(html);
 
-        fn find_element(node: &Node, tag: &str) -> Option<&ElementData> {
+        fn find_element(node: &Node, tag: &str) -> Option<&crate::dom::ElementData> {
             match &node.node_type {
                 NodeType::Element(data) if data.tag_name == tag => Some(data),
                 _ => node.children.iter().find_map(|c| find_element(c, tag)),

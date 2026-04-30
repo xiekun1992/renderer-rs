@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Nested Layout Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            width: 800px;
+            height: 600px;
+        }
+        
+        #level1 {
+            width: 600px;
+            height: 500px;
+            background-color: #f0f0f0;
+        }
+        
+        #level2a {
+            width: 300px;
+            height: 200px;
+            background-color: #d0d0d0;
+        }
+        
+        #level3a {
+            width: 150px;
+            height: 100px;
+            background-color: #b0b0b0;
+        }
+        
+        #level4a {
+            width: 75px;
+            height: 50px;
+            background-color: #909090;
+        }
+        
+        #level2b {
+            width: 250px;
+            height: 150px;
+            background-color: #c0c0c0;
+        }
+        
+        #level3b {
+            width: 100px;
+            height: 80px;
+            background-color: #a0a0a0;
+        }
+    </style>
+</head>
+<body>
+    <div id="level1">
+        <div id="level2a">
+            <div id="level3a">
+                <div id="level4a"></div>
+            </div>
+        </div>
+        <div id="level2b">
+            <div id="level3b"></div>
+        </div>
+    </div>
+</body>
+</html>
