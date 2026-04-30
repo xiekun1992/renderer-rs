@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Box Sizing Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            width: 800px;
+            height: 600px;
+        }
+        
+        #content-box {
+            box-sizing: content-box;
+            width: 200px;
+            height: 100px;
+            padding: 20px;
+            border: 5px solid black;
+        }
+        
+        #border-box {
+            box-sizing: border-box;
+            width: 200px;
+            height: 100px;
+            padding: 20px;
+            border: 5px solid black;
+        }
+        
+        #container {
+            box-sizing: border-box;
+            width: 400px;
+            height: 300px;
+            padding: 30px;
+        }
+        
+        #inner {
+            width: 100px;
+            height: 80px;
+        }
+    </style>
+</head>
+<body>
+    <div id="content-box"></div>
+    <div id="border-box"></div>
+    <div id="container">
+        <div id="inner"></div>
+    </div>
+</body>
+</html>

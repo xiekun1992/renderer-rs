@@ -1408,12 +1408,14 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 name = "layout-engine"
 version = "0.1.0"
 dependencies = [
+ "ab_glyph",
  "cssparser",
  "env_logger",
  "html5ever",
  "log",
  "markup5ever",
  "markup5ever_rcdom",
+ "once_cell",
  "pretty_assertions",
  "reqwest",
  "selectors",

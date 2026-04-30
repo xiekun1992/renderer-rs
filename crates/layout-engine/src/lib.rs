@@ -4,9 +4,11 @@ pub mod dom;
 pub mod html_parser;
 pub mod layout;
 pub mod renderer;
+pub mod text_metrics;
 
 pub use bbox::{BoundingBox, ElementLayout, LayoutComparison};
 pub use css_parser::CssStylesheet;
 pub use dom::{Document, Node, NodeType};
 pub use html_parser::HtmlParser;
 pub use layout::LayoutEngine;
+pub use text_metrics::{measure_text, get_line_height, TextMetrics, FontCache};

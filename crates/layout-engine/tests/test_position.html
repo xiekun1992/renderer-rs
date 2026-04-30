@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Position Layout Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            width: 800px;
+            height: 600px;
+        }
+        
+        #container {
+            width: 400px;
+            height: 300px;
+        }
+        
+        #relative-box {
+            position: relative;
+            top: 50px;
+            left: 100px;
+            width: 200px;
+            height: 100px;
+        }
+        
+        #normal-box {
+            width: 150px;
+            height: 80px;
+        }
+        
+        #relative-box2 {
+            position: relative;
+            top: -20px;
+            left: 50px;
+            width: 180px;
+            height: 60px;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="relative-box"></div>
+        <div id="normal-box"></div>
+        <div id="relative-box2"></div>
+    </div>
+</body>
+</html>

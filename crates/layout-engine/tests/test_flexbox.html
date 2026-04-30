@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Flexbox Layout Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            width: 800px;
+            height: 600px;
+        }
+        
+        #flex-row {
+            display: flex;
+            width: 800px;
+            height: 100px;
+        }
+        
+        #item1 {
+            width: 100px;
+            height: 100px;
+        }
+        
+        #item2 {
+            width: 150px;
+            height: 100px;
+        }
+        
+        #item3 {
+            width: 200px;
+            height: 100px;
+        }
+        
+        #flex-center {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 800px;
+            height: 150px;
+        }
+        
+        #center-item {
+            width: 200px;
+            height: 100px;
+        }
+        
+        #flex-column {
+            display: flex;
+            flex-direction: column;
+            width: 300px;
+            height: 300px;
+        }
+        
+        #col-item1 {
+            width: 300px;
+            height: 80px;
+        }
+        
+        #col-item2 {
+            width: 300px;
+            height: 100px;
+        }
+        
+        #flex-space-between {
+            display: flex;
+            justify-content: space-between;
+            width: 800px;
+            height: 80px;
+        }
+        
+        #space-item1 {
+            width: 100px;
+            height: 80px;
+        }
+        
+        #space-item2 {
+            width: 100px;
+            height: 80px;
+        }
+        
+        #space-item3 {
+            width: 100px;
+            height: 80px;
+        }
+    </style>
+</head>
+<body>
+    <div id="flex-row">
+        <div id="item1"></div>
+        <div id="item2"></div>
+        <div id="item3"></div>
+    </div>
+    <div id="flex-center">
+        <div id="center-item"></div>
+    </div>
+    <div id="flex-column">
+        <div id="col-item1"></div>
+        <div id="col-item2"></div>
+    </div>
+    <div id="flex-space-between">
+        <div id="space-item1"></div>
+        <div id="space-item2"></div>
+        <div id="space-item3"></div>
+    </div>
+</body>
+</html>
