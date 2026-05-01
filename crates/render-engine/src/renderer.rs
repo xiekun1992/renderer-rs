@@ -1,7 +1,9 @@
 use crate::quad_renderer::QuadRenderer;
-use crate::shader::{ortho, Program};
+use crate::shader::ortho;
 use crate::text_renderer::{TextRenderer, load_system_font};
+use glfw::Context;
 use layout_engine::layout::{LayoutBox, BoxType};
+use std::sync::mpsc::Receiver;
 
 pub struct LayoutRenderer {
     quad_renderer: QuadRenderer,
@@ -58,54 +60,52 @@ impl LayoutRenderer {
 
     fn render_layout_box(&self, layout_box: &LayoutBox, depth: usize) {
         let rect = &layout_box.content_rect;
-        
-        if rect.width <= 0.0 || rect.height <= 0.0 {
-            return;
-        }
 
-        let bg_color = self.get_background_color(layout_box);
-        let border_color = self.get_border_color(layout_box);
-        let border_width = self.get_border_width(layout_box);
+        if rect.width > 0.0 && rect.height > 0.0 {
+            let bg_color = self.get_background_color(layout_box);
+            let border_color = self.get_border_color(layout_box);
+            let border_width = self.get_border_width(layout_box);
 
-        self.quad_renderer.program().use_program();
-        self.quad_renderer.program().set_uniform_matrix4("projection", &self.projection);
+            self.quad_renderer.program().use_program();
+            self.quad_renderer.program().set_uniform_matrix4("projection", &self.projection);
 
-        if let Some(color) = bg_color {
-            self.quad_renderer.draw_rect(
-                rect.x,
-                rect.y,
-                rect.width,
-                rect.height,
-                color,
-            );
-        } else {
-            let debug_color = self.get_debug_color(depth);
-            self.quad_renderer.draw_rect_with_border(
-                rect.x,
-                rect.y,
-                rect.width,
-                rect.height,
-                [debug_color[0], debug_color[1], debug_color[2], 0.1],
-                Some([debug_color[0], debug_color[1], debug_color[2], 0.5]),
-                1.0,
-            );
-        }
-
-        if let Some(color) = border_color {
-            if border_width > 0.0 {
+            if let Some(color) = bg_color {
+                self.quad_renderer.draw_rect(
+                    rect.x,
+                    rect.y,
+                    rect.width,
+                    rect.height,
+                    color,
+                );
+            } else {
+                let debug_color = self.get_debug_color(depth);
                 self.quad_renderer.draw_rect_with_border(
                     rect.x,
                     rect.y,
                     rect.width,
                     rect.height,
-                    bg_color.unwrap_or([0.0, 0.0, 0.0, 0.0]),
-                    Some(color),
-                    border_width,
+                    [debug_color[0], debug_color[1], debug_color[2], 0.1],
+                    Some([debug_color[0], debug_color[1], debug_color[2], 0.5]),
+                    1.0,
                 );
             }
-        }
 
-        self.render_text_content(layout_box);
+            if let Some(color) = border_color {
+                if border_width > 0.0 {
+                    self.quad_renderer.draw_rect_with_border(
+                        rect.x,
+                        rect.y,
+                        rect.width,
+                        rect.height,
+                        bg_color.unwrap_or([0.0, 0.0, 0.0, 0.0]),
+                        Some(color),
+                        border_width,
+                    );
+                }
+            }
+
+            self.render_text_content(layout_box);
+        }
 
         for child in &layout_box.children {
             self.render_layout_box(child, depth + 1);
@@ -226,15 +226,15 @@ impl LayoutRenderer {
             let parts: Vec<&str> = inner.split(',').collect();
             
             if is_rgba && parts.len() == 4 {
-                let r = parts[0].trim().parse().ok()?;
-                let g = parts[1].trim().parse().ok()?;
-                let b = parts[2].trim().parse().ok()?;
-                let a = parts[3].trim().parse().ok()?;
+                let r: f32 = parts[0].trim().parse().ok()?;
+                let g: f32 = parts[1].trim().parse().ok()?;
+                let b: f32 = parts[2].trim().parse().ok()?;
+                let a: f32 = parts[3].trim().parse().ok()?;
                 return Some([r / 255.0, g / 255.0, b / 255.0, a]);
             } else if parts.len() == 3 {
-                let r = parts[0].trim().parse().ok()?;
-                let g = parts[1].trim().parse().ok()?;
-                let b = parts[2].trim().parse().ok()?;
+                let r: f32 = parts[0].trim().parse().ok()?;
+                let g: f32 = parts[1].trim().parse().ok()?;
+                let b: f32 = parts[2].trim().parse().ok()?;
                 return Some([r / 255.0, g / 255.0, b / 255.0, 1.0]);
             }
         }
@@ -275,7 +275,7 @@ impl LayoutRenderer {
 pub struct GlWindow {
     glfw: glfw::Glfw,
     window: glfw::Window,
-    events: glfw::Receiver<(f64, glfw::WindowEvent)>,
+    events: Receiver<(f64, glfw::WindowEvent)>,
 }
 
 impl GlWindow {

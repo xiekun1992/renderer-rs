@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 800px;
+            height: 600px;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            padding: 20px;
+        }
+        
+        #header {
+            width: 100%;
+            height: 60px;
+            background-color: #2196F3;
+            margin-bottom: 10px;
+        }
+        
+        #sidebar {
+            width: 200px;
+            height: 400px;
+            background-color: #4CAF50;
+            float: left;
+            margin-right: 10px;
+        }
+        
+        #content {
+            height: 400px;
+            background-color: #FF9800;
+            overflow: hidden;
+        }
+        
+        #footer {
+            width: 100%;
+            height: 40px;
+            background-color: #9C27B0;
+            margin-top: 10px;
+        }
+        
+        #flex-container {
+            display: flex;
+            background-color: #00BCD4;
+            padding: 10px;
+        }
+        
+        .flex-item {
+            width: 80px;
+            height: 80px;
+            background-color: #FF5722;
+            margin: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="header"></div>
+    <div id="sidebar"></div>
+    <div id="content">
+        <div id="flex-container">
+            <div class="flex-item"></div>
+            <div class="flex-item"></div>
+            <div class="flex-item"></div>
+        </div>
+    </div>
+    <div id="footer"></div>
+</body>
+</html>

@@ -670,7 +670,7 @@ impl LayoutEngine {
         let content_x = containing_block.x + resolved_padding.left;
         let content_width = width - resolved_padding.horizontal();
         
-        let mut y = containing_block.y;
+        let mut y = containing_block.y + resolved_padding.top;
         let mut total_height = 0.0_f32;
         let mut left_float_x = content_x;
         let mut left_float_max_y = y;
@@ -716,10 +716,26 @@ impl LayoutEngine {
                 ClearType::None => {}
             }
             
+            let child_overflow = self.get_overflow(&child.style);
+            let creates_bfc = child_overflow != Overflow::Visible;
+            
+            let mut adjusted_x = content_x;
+            let mut adjusted_width = content_width;
+            
+            if child_float == FloatType::None && creates_bfc {
+                if left_float_max_y > y {
+                    adjusted_x = left_float_x;
+                    adjusted_width = content_x + content_width - left_float_x;
+                }
+                if right_float_max_y > y {
+                    adjusted_width = right_float_x - adjusted_x;
+                }
+            }
+            
             let child_containing_block = Rect::new(
-                content_x,
-                y + resolved_padding.top,
-                content_width,
+                adjusted_x,
+                y,
+                adjusted_width,
                 containing_block.height,
             );
 
@@ -727,19 +743,45 @@ impl LayoutEngine {
             
             match child_float {
                 FloatType::Left => {
-                    child.content_rect.x = left_float_x;
-                    child.content_rect.y = y;
-                    left_float_x = child.content_rect.x + child.content_rect.width;
-                    left_float_max_y = child.content_rect.y + child.content_rect.height;
+                    child.content_rect.x = left_float_x + child_resolved_margin.left;
+                    child.content_rect.y = y + child_resolved_margin.top;
+                    left_float_x = child.content_rect.x + child.content_rect.width + child_resolved_margin.right;
+                    left_float_max_y = child.content_rect.y + child.content_rect.height + child_resolved_margin.bottom;
                 }
                 FloatType::Right => {
-                    let right_x = content_x + content_width - child.content_rect.width;
+                    let right_x = content_x + content_width - child.content_rect.width - child_resolved_margin.right;
                     child.content_rect.x = right_x;
-                    child.content_rect.y = y;
-                    right_float_x = child.content_rect.x;
-                    right_float_max_y = child.content_rect.y + child.content_rect.height;
+                    child.content_rect.y = y + child_resolved_margin.top;
+                    right_float_x = child.content_rect.x - child_resolved_margin.left;
+                    right_float_max_y = child.content_rect.y + child.content_rect.height + child_resolved_margin.bottom;
                 }
                 FloatType::None => {
+                    let mut child_x = content_x + child_resolved_margin.left;
+                    let mut child_width = child.content_rect.width;
+                    
+                    if creates_bfc {
+                        if left_float_max_y > y {
+                            child_x = left_float_x + child_resolved_margin.left;
+                            child_width = content_x + content_width - left_float_x - child_resolved_margin.horizontal();
+                        }
+                        if right_float_max_y > y {
+                            child_width = right_float_x - child_x - child_resolved_margin.right;
+                        }
+                    }
+                    
+                    let available_width = content_width - child.content_rect.width - child_resolved_margin.horizontal();
+                    if child.dimensions.margin.left_auto && child.dimensions.margin.right_auto {
+                        child_x = content_x + available_width / 2.0;
+                    } else if child.dimensions.margin.left_auto {
+                        child_x = content_x + available_width;
+                    }
+                    
+                    child.content_rect.x = child_x;
+                    child.content_rect.width = child_width;
+                    
+                    child.content_rect.x += child.dimensions.transform.translate_x;
+                    child.content_rect.y += child.dimensions.transform.translate_y;
+                    
                     y += child.content_rect.height
                         + child_resolved_margin.vertical();
                     total_height += child.content_rect.height
@@ -2221,6 +2263,8 @@ impl LayoutEngine {
             }
         } else {
             containing_block.width
+                - layout_box.dimensions.padding.horizontal()
+                - layout_box.dimensions.border.horizontal()
         };
         let container_height = if layout_box.dimensions.height > 0.0 {
             if box_sizing == BoxSizing::BorderBox {
@@ -2231,7 +2275,7 @@ impl LayoutEngine {
                 layout_box.dimensions.height
             }
         } else {
-            containing_block.height
+            0.0
         };
 
         let content_start_x = containing_block.x
@@ -2600,10 +2644,24 @@ impl LayoutEngine {
             }
         }
 
+        let actual_container_height = if layout_box.dimensions.height > 0.0 {
+            container_height
+        } else {
+            let mut max_y = 0.0_f32;
+            for child in &layout_box.children {
+                if Self::is_text_only(child) {
+                    continue;
+                }
+                let child_bottom = child.content_rect.y - containing_block.y + child.content_rect.height;
+                max_y = max_y.max(child_bottom);
+            }
+            max_y
+        };
+
         let outer_width = container_width
             + layout_box.dimensions.padding.horizontal()
             + layout_box.dimensions.border.horizontal();
-        let outer_height = container_height
+        let outer_height = actual_container_height
             + layout_box.dimensions.padding.vertical()
             + layout_box.dimensions.border.vertical();
 

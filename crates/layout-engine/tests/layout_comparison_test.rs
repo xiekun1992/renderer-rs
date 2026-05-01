@@ -380,8 +380,9 @@ fn print_bbox_comparison_recursive(browser: &ElementLayout, engine: &ElementLayo
     let browser_children = filter_valid_children(browser);
     let engine_children = filter_valid_children(engine);
     
+    let mut used_indices = std::collections::HashSet::new();
     for browser_child in &browser_children {
-        if let Some(engine_child) = find_matching_child(&engine_children, browser_child) {
+        if let Some(engine_child) = find_matching_child(&engine_children, browser_child, &mut used_indices) {
             print_bbox_comparison_recursive(browser_child, engine_child, indent + 1, tolerance);
         }
     }
@@ -402,17 +403,38 @@ fn filter_valid_children(layout: &ElementLayout) -> Vec<&ElementLayout> {
     layout.children.iter().filter(|c| is_valid_element(c)).collect()
 }
 
-fn find_matching_child<'a>(engine_children: &'a [&'a ElementLayout], browser_child: &ElementLayout) -> Option<&'a ElementLayout> {
+fn find_matching_child<'a>(engine_children: &'a [&'a ElementLayout], browser_child: &ElementLayout, used_indices: &mut std::collections::HashSet<usize>) -> Option<&'a ElementLayout> {
     if let Some(id) = &browser_child.id {
-        for child in engine_children {
+        for (idx, child) in engine_children.iter().enumerate() {
+            if used_indices.contains(&idx) {
+                continue;
+            }
             if child.id.as_ref() == Some(id) {
+                used_indices.insert(idx);
                 return Some(*child);
             }
         }
     }
     
-    for child in engine_children {
+    for (idx, child) in engine_children.iter().enumerate() {
+        if used_indices.contains(&idx) {
+            continue;
+        }
         if child.tag_name == browser_child.tag_name {
+            let classes_match = browser_child.classes.iter().all(|c| child.classes.contains(c));
+            if classes_match {
+                used_indices.insert(idx);
+                return Some(*child);
+            }
+        }
+    }
+    
+    for (idx, child) in engine_children.iter().enumerate() {
+        if used_indices.contains(&idx) {
+            continue;
+        }
+        if child.tag_name == browser_child.tag_name {
+            used_indices.insert(idx);
             return Some(*child);
         }
     }
@@ -456,8 +478,9 @@ fn compare_all_descendants(browser: &ElementLayout, engine: &ElementLayout, tole
     let browser_children = filter_valid_children(browser);
     let engine_children = filter_valid_children(engine);
     
+    let mut used_indices = std::collections::HashSet::new();
     for browser_child in &browser_children {
-        if let Some(engine_child) = find_matching_child(&engine_children, browser_child) {
+        if let Some(engine_child) = find_matching_child(&engine_children, browser_child, &mut used_indices) {
             compare_all_descendants(browser_child, engine_child, tolerance, &current_path)?;
         } else {
             return Err(format!(
