@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Combined Layout Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+        }
+        
+        body {
+            width: 800px;
+            height: 800px;
+        }
+        
+        #header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 800px;
+            height: 60px;
+            padding: 10px 20px;
+        }
+        
+        #logo {
+            width: 100px;
+            height: 40px;
+        }
+        
+        #nav {
+            display: flex;
+            width: 300px;
+            height: 40px;
+        }
+        
+        #nav-item1 {
+            width: 100px;
+            height: 40px;
+        }
+        
+        #nav-item2 {
+            width: 100px;
+            height: 40px;
+        }
+        
+        #nav-item3 {
+            width: 100px;
+            height: 40px;
+        }
+        
+        #main-content {
+            display: flex;
+            width: 800px;
+            height: 500px;
+        }
+        
+        #sidebar {
+            width: 200px;
+            height: 500px;
+            padding: 20px;
+        }
+        
+        #sidebar-item {
+            position: relative;
+            top: 10px;
+            left: 5px;
+            width: 150px;
+            height: 100px;
+        }
+        
+        #content {
+            width: 600px;
+            height: 500px;
+            padding: 20px;
+        }
+        
+        #card-container {
+            display: flex;
+            flex-wrap: wrap;
+            width: 560px;
+            height: 460px;
+        }
+        
+        #card1 {
+            width: 260px;
+            height: 200px;
+            margin: 10px;
+        }
+        
+        #card2 {
+            width: 260px;
+            height: 200px;
+            margin: 10px;
+        }
+        
+        #card3 {
+            width: 260px;
+            height: 200px;
+            margin: 10px;
+        }
+        
+        #footer {
+            display: flex;
+            justify-content: center;
+            width: 800px;
+            height: 40px;
+        }
+        
+        #footer-text {
+            width: 200px;
+            height: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div id="header">
+        <div id="logo">Logo</div>
+        <div id="nav">
+            <div id="nav-item1">Home</div>
+            <div id="nav-item2">About</div>
+            <div id="nav-item3">Contact</div>
+        </div>
+    </div>
+    <div id="main-content">
+        <div id="sidebar">
+            <div id="sidebar-item">Sidebar</div>
+        </div>
+        <div id="content">
+            <div id="card-container">
+                <div id="card1">Card 1</div>
+                <div id="card2">Card 2</div>
+                <div id="card3">Card 3</div>
+            </div>
+        </div>
+    </div>
+    <div id="footer">
+        <div id="footer-text">Footer Text</div>
+    </div>
+</body>
+</html>

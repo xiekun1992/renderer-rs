@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Nested Flexbox Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+        }
+        
+        body {
+            width: 800px;
+            height: 600px;
+        }
+        
+        #outer-flex {
+            display: flex;
+            width: 800px;
+            height: 600px;
+        }
+        
+        #left-panel {
+            display: flex;
+            flex-direction: column;
+            width: 300px;
+            height: 600px;
+        }
+        
+        #left-header {
+            width: 300px;
+            height: 100px;
+        }
+        
+        #left-content {
+            display: flex;
+            flex-direction: column;
+            width: 300px;
+            height: 400px;
+        }
+        
+        #left-item1 {
+            width: 300px;
+            height: 130px;
+        }
+        
+        #left-item2 {
+            width: 300px;
+            height: 130px;
+        }
+        
+        #left-item3 {
+            width: 300px;
+            height: 130px;
+        }
+        
+        #left-footer {
+            width: 300px;
+            height: 100px;
+        }
+        
+        #right-panel {
+            display: flex;
+            flex-direction: column;
+            width: 500px;
+            height: 600px;
+        }
+        
+        #right-top {
+            display: flex;
+            width: 500px;
+            height: 300px;
+        }
+        
+        #right-top-left {
+            display: flex;
+            flex-direction: column;
+            width: 250px;
+            height: 300px;
+        }
+        
+        #rtl-item1 {
+            width: 250px;
+            height: 150px;
+        }
+        
+        #rtl-item2 {
+            width: 250px;
+            height: 150px;
+        }
+        
+        #right-top-right {
+            display: flex;
+            flex-direction: column;
+            width: 250px;
+            height: 300px;
+        }
+        
+        #rtr-item1 {
+            width: 250px;
+            height: 100px;
+        }
+        
+        #rtr-item2 {
+            width: 250px;
+            height: 100px;
+        }
+        
+        #rtr-item3 {
+            width: 250px;
+            height: 100px;
+        }
+        
+        #right-bottom {
+            display: flex;
+            justify-content: space-around;
+            width: 500px;
+            height: 300px;
+        }
+        
+        #rb-item1 {
+            width: 150px;
+            height: 300px;
+        }
+        
+        #rb-item2 {
+            width: 150px;
+            height: 300px;
+        }
+        
+        #rb-item3 {
+            width: 150px;
+            height: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div id="outer-flex">
+        <div id="left-panel">
+            <div id="left-header">Left Header</div>
+            <div id="left-content">
+                <div id="left-item1">Item 1</div>
+                <div id="left-item2">Item 2</div>
+                <div id="left-item3">Item 3</div>
+            </div>
+            <div id="left-footer">Left Footer</div>
+        </div>
+        <div id="right-panel">
+            <div id="right-top">
+                <div id="right-top-left">
+                    <div id="rtl-item1">RTL 1</div>
+                    <div id="rtl-item2">RTL 2</div>
+                </div>
+                <div id="right-top-right">
+                    <div id="rtr-item1">RTR 1</div>
+                    <div id="rtr-item2">RTR 2</div>
+                    <div id="rtr-item3">RTR 3</div>
+                </div>
+            </div>
+            <div id="right-bottom">
+                <div id="rb-item1">Bottom 1</div>
+                <div id="rb-item2">Bottom 2</div>
+                <div id="rb-item3">Bottom 3</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

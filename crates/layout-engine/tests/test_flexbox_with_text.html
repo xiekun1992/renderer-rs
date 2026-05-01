@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Flexbox with Text Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+        }
+        
+        body {
+            width: 800px;
+            height: 600px;
+        }
+        
+        #flex-text-row {
+            display: flex;
+            width: 800px;
+            height: 50px;
+        }
+        
+        #text-item1 {
+            width: 200px;
+            height: 50px;
+        }
+        
+        #text-item2 {
+            width: 300px;
+            height: 50px;
+        }
+        
+        #text-item3 {
+            width: 300px;
+            height: 50px;
+        }
+        
+        #flex-center-text {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 800px;
+            height: 100px;
+        }
+        
+        #centered-text {
+            width: 400px;
+            height: 60px;
+        }
+        
+        #flex-column-text {
+            display: flex;
+            flex-direction: column;
+            width: 400px;
+            height: 200px;
+        }
+        
+        #col-text1 {
+            width: 400px;
+            height: 60px;
+        }
+        
+        #col-text2 {
+            width: 400px;
+            height: 60px;
+        }
+        
+        #col-text3 {
+            width: 400px;
+            height: 60px;
+        }
+        
+        #flex-space-text {
+            display: flex;
+            justify-content: space-between;
+            width: 800px;
+            height: 80px;
+        }
+        
+        #space-text1 {
+            width: 200px;
+            height: 80px;
+        }
+        
+        #space-text2 {
+            width: 200px;
+            height: 80px;
+        }
+        
+        #space-text3 {
+            width: 200px;
+            height: 80px;
+        }
+    </style>
+</head>
+<body>
+    <div id="flex-text-row">
+        <div id="text-item1">First Item</div>
+        <div id="text-item2">Second Item Text</div>
+        <div id="text-item3">Third Item Content</div>
+    </div>
+    <div id="flex-center-text">
+        <div id="centered-text">Centered Text Content</div>
+    </div>
+    <div id="flex-column-text">
+        <div id="col-text1">Column Text One</div>
+        <div id="col-text2">Column Text Two</div>
+        <div id="col-text3">Column Text Three</div>
+    </div>
+    <div id="flex-space-text">
+        <div id="space-text1">Left Text</div>
+        <div id="space-text2">Center Text</div>
+        <div id="space-text3">Right Text</div>
+    </div>
+</body>
+</html>

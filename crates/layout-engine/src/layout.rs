@@ -70,6 +70,19 @@ impl Default for AlignItems {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum FlexWrap {
+    Nowrap,
+    Wrap,
+    WrapReverse,
+}
+
+impl Default for FlexWrap {
+    fn default() -> Self {
+        FlexWrap::Nowrap
+    }
+}
+
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Dimensions {
     pub width: f32,
@@ -112,6 +125,16 @@ impl EdgeValues {
     pub fn vertical(&self) -> f32 {
         self.top + self.bottom
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct FlexItem {
+    pub child_idx: usize,
+    pub main_size: f32,
+    pub cross_size: f32,
+    pub main_margin: f32,
+    pub cross_margin_before: f32,
+    pub cross_margin_after: f32,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -441,24 +464,15 @@ impl LayoutEngine {
     fn parse_border(&self, style: &ComputedStyle) -> EdgeValues {
         let mut edges = self.parse_edge_values(style, "border-width");
         
-        eprintln!("[DEBUG] parse_border: initial edges from border-width: top={}, right={}, bottom={}, left={}", 
-            edges.top, edges.right, edges.bottom, edges.left);
-        
         if let Some(value) = style.get("border") {
-            eprintln!("[DEBUG] parse_border: border value = {}", value);
             let parts: Vec<&str> = value.split_whitespace().collect();
             if !parts.is_empty() {
                 let width = self.parse_length(parts[0]);
-                eprintln!("[DEBUG] parse_border: parsed width from border = {}", width);
                 if edges.top == 0.0 && edges.right == 0.0 && edges.bottom == 0.0 && edges.left == 0.0 {
                     edges = EdgeValues::all(width);
-                    eprintln!("[DEBUG] parse_border: applied border width to all edges");
                 }
             }
         }
-        
-        eprintln!("[DEBUG] parse_border: final edges: top={}, right={}, bottom={}, left={}", 
-            edges.top, edges.right, edges.bottom, edges.left);
         
         edges
     }
@@ -498,19 +512,6 @@ impl LayoutEngine {
     fn parse_edge_values(&self, style: &ComputedStyle, property: &str) -> EdgeValues {
         let mut edges = EdgeValues::default();
 
-        if let Some(value) = style.get(&format!("{}-top", property)) {
-            edges.top = self.parse_length(value);
-        }
-        if let Some(value) = style.get(&format!("{}-right", property)) {
-            edges.right = self.parse_length(value);
-        }
-        if let Some(value) = style.get(&format!("{}-bottom", property)) {
-            edges.bottom = self.parse_length(value);
-        }
-        if let Some(value) = style.get(&format!("{}-left", property)) {
-            edges.left = self.parse_length(value);
-        }
-
         if let Some(value) = style.get(property) {
             let parts: Vec<&str> = value.split_whitespace().collect();
             match parts.len() {
@@ -533,6 +534,19 @@ impl LayoutEngine {
                 }
                 _ => {}
             }
+        }
+
+        if let Some(value) = style.get(&format!("{}-top", property)) {
+            edges.top = self.parse_length(value);
+        }
+        if let Some(value) = style.get(&format!("{}-right", property)) {
+            edges.right = self.parse_length(value);
+        }
+        if let Some(value) = style.get(&format!("{}-bottom", property)) {
+            edges.bottom = self.parse_length(value);
+        }
+        if let Some(value) = style.get(&format!("{}-left", property)) {
+            edges.left = self.parse_length(value);
         }
 
         edges
@@ -751,104 +765,241 @@ impl LayoutEngine {
 
     fn layout_flex(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
         let flex_direction = self.get_flex_direction(&layout_box.style);
+        let flex_wrap = self.get_flex_wrap(&layout_box.style);
         let justify_content = self.get_justify_content(&layout_box.style);
         let align_items = self.get_align_items(&layout_box.style);
+        let box_sizing = self.get_box_sizing(&layout_box.style);
 
         let is_row = matches!(flex_direction, FlexDirection::Row | FlexDirection::RowReverse);
         let is_reverse = matches!(flex_direction, FlexDirection::RowReverse | FlexDirection::ColumnReverse);
+        let is_wrap = matches!(flex_wrap, FlexWrap::Wrap | FlexWrap::WrapReverse);
+        let is_wrap_reverse = matches!(flex_wrap, FlexWrap::WrapReverse);
 
         let container_width = if layout_box.dimensions.width > 0.0 {
-            layout_box.dimensions.width
+            if box_sizing == BoxSizing::BorderBox {
+                layout_box.dimensions.width
+                    - layout_box.dimensions.padding.horizontal()
+                    - layout_box.dimensions.border.horizontal()
+            } else {
+                layout_box.dimensions.width
+            }
         } else {
             containing_block.width
         };
         let container_height = if layout_box.dimensions.height > 0.0 {
-            layout_box.dimensions.height
+            if box_sizing == BoxSizing::BorderBox {
+                layout_box.dimensions.height
+                    - layout_box.dimensions.padding.vertical()
+                    - layout_box.dimensions.border.vertical()
+            } else {
+                layout_box.dimensions.height
+            }
         } else {
             containing_block.height
         };
 
+        let content_start_x = containing_block.x
+            + layout_box.dimensions.padding.left
+            + layout_box.dimensions.border.left;
+        let content_start_y = containing_block.y
+            + layout_box.dimensions.padding.top
+            + layout_box.dimensions.border.top;
+
         let container_main_size = if is_row { container_width } else { container_height };
-        let container_cross_size = if is_row { container_height } else { container_width };
 
-        let mut flex_items: Vec<(usize, f32, f32)> = Vec::new();
-        let mut total_main_size = 0.0_f32;
-        let mut max_cross_size = 0.0_f32;
+        let non_text_children: Vec<usize> = layout_box.children.iter()
+            .enumerate()
+            .filter(|(_, c)| !Self::is_text_only(c))
+            .map(|(i, _)| i)
+            .collect();
 
-        for (i, child) in layout_box.children.iter_mut().enumerate() {
-            if Self::is_text_only(child) {
-                continue;
-            }
-
-            let child_containing_block = Rect::new(
-                containing_block.x,
-                containing_block.y,
-                container_width,
-                container_height,
-            );
-            self.layout_box(child, &child_containing_block);
-
-            let main_size = if is_row { child.content_rect.width } else { child.content_rect.height };
-            let cross_size = if is_row { child.content_rect.height } else { child.content_rect.width };
-
-            flex_items.push((i, main_size, cross_size));
-            total_main_size += main_size;
-            max_cross_size = max_cross_size.max(cross_size);
+        let mut all_items: Vec<FlexItem> = Vec::new();
+        for &i in &non_text_children {
+            let child = &layout_box.children[i];
+            let (main_size, cross_size, main_margin, cross_margin_before, cross_margin_after) = if is_row {
+                let w = if child.dimensions.width > 0.0 {
+                    child.dimensions.width
+                } else {
+                    child.content_rect.width
+                };
+                let h = if child.dimensions.height > 0.0 {
+                    child.dimensions.height
+                } else {
+                    child.content_rect.height
+                };
+                (w, h, child.dimensions.margin.horizontal(), child.dimensions.margin.top, child.dimensions.margin.bottom)
+            } else {
+                let w = if child.dimensions.width > 0.0 {
+                    child.dimensions.width
+                } else {
+                    child.content_rect.width
+                };
+                let h = if child.dimensions.height > 0.0 {
+                    child.dimensions.height
+                } else {
+                    child.content_rect.height
+                };
+                let mm = child.dimensions.margin.vertical();
+                (h, w, mm, child.dimensions.margin.left, child.dimensions.margin.right)
+            };
+            all_items.push(FlexItem {
+                child_idx: i,
+                main_size,
+                cross_size,
+                main_margin,
+                cross_margin_before,
+                cross_margin_after,
+            });
         }
 
-        if flex_items.is_empty() {
+        if all_items.is_empty() {
+            let outer_width = container_width
+                + layout_box.dimensions.padding.horizontal()
+                + layout_box.dimensions.border.horizontal();
+            let outer_height = container_height
+                + layout_box.dimensions.padding.vertical()
+                + layout_box.dimensions.border.vertical();
             layout_box.content_rect = Rect::new(
                 containing_block.x,
                 containing_block.y,
-                container_width,
-                container_height,
+                outer_width,
+                outer_height,
             );
             return;
         }
 
-        let free_space = container_main_size - total_main_size;
-        let (main_offsets, cross_offset): (Vec<f32>, f32) = Self::calculate_flex_positions(
-            &flex_items,
-            free_space,
-            container_cross_size,
-            max_cross_size,
-            justify_content,
-            align_items,
-            is_row,
-            is_reverse,
-        );
-
-        for (idx, (item_idx, _, _cross_size)) in flex_items.iter().enumerate() {
-            let child = &mut layout_box.children[*item_idx];
+        let mut lines: Vec<Vec<&FlexItem>> = Vec::new();
+        if is_wrap {
+            let mut current_line: Vec<&FlexItem> = Vec::new();
+            let mut current_line_size = 0.0_f32;
             
-            if is_row {
-                child.content_rect.x = containing_block.x + main_offsets[idx];
-                child.content_rect.y = containing_block.y + cross_offset;
-                if matches!(align_items, AlignItems::Stretch) && child.content_rect.height == 0.0 {
-                    child.content_rect.height = max_cross_size;
+            for item in &all_items {
+                let item_total_size = item.main_size + item.main_margin;
+                if !current_line.is_empty() && current_line_size + item_total_size > container_main_size {
+                    lines.push(current_line);
+                    current_line = Vec::new();
+                    current_line_size = 0.0;
                 }
-            } else {
-                child.content_rect.x = containing_block.x + cross_offset;
-                child.content_rect.y = containing_block.y + main_offsets[idx];
-                if matches!(align_items, AlignItems::Stretch) && child.content_rect.width == 0.0 {
-                    child.content_rect.width = max_cross_size;
+                current_line.push(item);
+                current_line_size += item_total_size;
+            }
+            if !current_line.is_empty() {
+                lines.push(current_line);
+            }
+        } else {
+            lines.push(all_items.iter().collect());
+        }
+
+        if is_wrap_reverse {
+            lines.reverse();
+        }
+
+        let mut max_cross_in_lines: Vec<f32> = Vec::new();
+        for line in &lines {
+            let max_cross = line.iter().map(|item| item.cross_size + item.cross_margin_before + item.cross_margin_after).fold(0.0_f32, f32::max);
+            max_cross_in_lines.push(max_cross);
+        }
+
+        let total_cross_size: f32 = max_cross_in_lines.iter().sum();
+        let cross_free_space = if is_row { container_height } else { container_width } - total_cross_size;
+        let mut current_cross_offset = if is_wrap_reverse {
+            cross_free_space
+        } else {
+            0.0
+        };
+
+        for (line_idx, line) in lines.iter().enumerate() {
+            let line_max_cross = max_cross_in_lines[line_idx];
+            let line_total_main: f32 = line.iter().map(|item| item.main_size + item.main_margin).sum();
+            let line_free_space = container_main_size - line_total_main;
+            let container_cross_size = if is_row { container_height } else { container_width };
+
+            let (main_offsets, cross_offset_in_line) = Self::calculate_flex_positions_for_line(
+                line,
+                line_free_space,
+                line_max_cross,
+                container_cross_size,
+                justify_content,
+                align_items,
+                is_row,
+                is_reverse,
+            );
+
+            for (item_idx, item) in line.iter().enumerate() {
+                let child = &mut layout_box.children[item.child_idx];
+                
+                let child_x = if is_row {
+                    content_start_x + main_offsets[item_idx] + child.dimensions.margin.left
+                } else {
+                    content_start_x + current_cross_offset + cross_offset_in_line + item.cross_margin_before
+                };
+                let child_y = if is_row {
+                    content_start_y + current_cross_offset + cross_offset_in_line + item.cross_margin_before
+                } else {
+                    content_start_y + main_offsets[item_idx] + child.dimensions.margin.top
+                };
+
+                let child_containing_block = Rect::new(
+                    child_x,
+                    child_y,
+                    container_width,
+                    container_height,
+                );
+                self.layout_box(child, &child_containing_block);
+                
+                child.content_rect.x = child_x;
+                child.content_rect.y = child_y;
+                
+                let child_position = self.get_position_type(&child.style);
+                if child_position == PositionType::Relative {
+                    if let Some(top) = child.dimensions.position.top {
+                        child.content_rect.y += top;
+                    } else if let Some(bottom) = child.dimensions.position.bottom {
+                        child.content_rect.y -= bottom;
+                    }
+                    if let Some(left) = child.dimensions.position.left {
+                        child.content_rect.x += left;
+                    } else if let Some(right) = child.dimensions.position.right {
+                        child.content_rect.x -= right;
+                    }
+                }
+                
+                if matches!(align_items, AlignItems::Stretch) {
+                    if is_row && child.content_rect.height == 0.0 {
+                        child.content_rect.height = line_max_cross;
+                    } else if !is_row && child.content_rect.width == 0.0 {
+                        child.content_rect.width = line_max_cross;
+                    }
                 }
             }
+
+            if is_wrap_reverse {
+                current_cross_offset -= line_max_cross;
+            } else {
+                current_cross_offset += line_max_cross;
+            }
         }
+
+        let outer_width = container_width
+            + layout_box.dimensions.padding.horizontal()
+            + layout_box.dimensions.border.horizontal();
+        let outer_height = container_height
+            + layout_box.dimensions.padding.vertical()
+            + layout_box.dimensions.border.vertical();
 
         layout_box.content_rect = Rect::new(
             containing_block.x,
             containing_block.y,
-            container_width,
-            container_height,
+            outer_width,
+            outer_height,
         );
     }
 
-    fn calculate_flex_positions(
-        items: &[(usize, f32, f32)],
+    fn calculate_flex_positions_for_line(
+        items: &[&FlexItem],
         free_space: f32,
+        line_cross_size: f32,
         container_cross_size: f32,
-        max_cross_size: f32,
         justify_content: JustifyContent,
         align_items: AlignItems,
         is_row: bool,
@@ -875,30 +1026,21 @@ impl LayoutEngine {
         };
 
         let mut current_offset = start_offset;
-        for (i, (_, main_size, _)) in items.iter().enumerate() {
+        for (_i, item) in items.iter().enumerate() {
             main_offsets.push(current_offset);
             
-            match justify_content {
-                JustifyContent::SpaceAround => {
-                    current_offset += main_size + gap * 2.0;
-                }
-                JustifyContent::SpaceEvenly => {
-                    current_offset += main_size + gap;
-                }
-                _ => {
-                    current_offset += main_size + gap;
-                }
-            }
+            current_offset += item.main_size + item.main_margin + gap;
         }
 
         if is_reverse {
-            let total_main: f32 = items.iter().map(|(_, s, _)| *s).sum();
+            let total_main: f32 = items.iter().map(|item| item.main_size + item.main_margin).sum();
             let old_offsets = main_offsets.clone();
             for (i, offset) in main_offsets.iter_mut().enumerate() {
-                *offset = total_main - old_offsets[i] - items[i].1;
+                *offset = total_main - old_offsets[i] - items[i].main_size - items[i].main_margin;
             }
         }
 
+        let max_cross_size = items.iter().map(|item| item.cross_size).fold(0.0_f32, f32::max);
         let cross_offset = match align_items {
             AlignItems::FlexStart => 0.0,
             AlignItems::FlexEnd => container_cross_size - max_cross_size,
@@ -919,6 +1061,18 @@ impl LayoutEngine {
                 _ => FlexDirection::Row,
             },
             None => FlexDirection::Row,
+        }
+    }
+
+    fn get_flex_wrap(&self, style: &ComputedStyle) -> FlexWrap {
+        match style.get("flex-wrap") {
+            Some(value) => match value.as_str() {
+                "nowrap" => FlexWrap::Nowrap,
+                "wrap" => FlexWrap::Wrap,
+                "wrap-reverse" => FlexWrap::WrapReverse,
+                _ => FlexWrap::Nowrap,
+            },
+            None => FlexWrap::Nowrap,
         }
     }
 
