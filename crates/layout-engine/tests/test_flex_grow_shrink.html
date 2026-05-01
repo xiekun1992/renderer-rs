@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Flex Grow Shrink Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+        }
+        
+        body {
+            width: 800px;
+            height: 600px;
+        }
+        
+        #grow-container {
+            display: flex;
+            width: 600px;
+            height: 100px;
+        }
+        
+        #grow-item1 {
+            flex-grow: 1;
+            width: 100px;
+            height: 100px;
+        }
+        
+        #grow-item2 {
+            flex-grow: 2;
+            width: 100px;
+            height: 100px;
+        }
+        
+        #grow-item3 {
+            flex-grow: 1;
+            width: 100px;
+            height: 100px;
+        }
+        
+        #shrink-container {
+            display: flex;
+            width: 400px;
+            height: 100px;
+        }
+        
+        #shrink-item1 {
+            flex-shrink: 1;
+            width: 200px;
+            height: 100px;
+        }
+        
+        #shrink-item2 {
+            flex-shrink: 2;
+            width: 200px;
+            height: 100px;
+        }
+        
+        #shrink-item3 {
+            flex-shrink: 1;
+            width: 200px;
+            height: 100px;
+        }
+        
+        #mixed-container {
+            display: flex;
+            width: 500px;
+            height: 100px;
+        }
+        
+        #mixed-item1 {
+            flex-grow: 1;
+            flex-shrink: 0;
+            width: 150px;
+            height: 100px;
+        }
+        
+        #mixed-item2 {
+            flex-grow: 2;
+            flex-shrink: 1;
+            width: 100px;
+            height: 100px;
+        }
+        
+        #mixed-item3 {
+            flex-grow: 0;
+            flex-shrink: 2;
+            width: 200px;
+            height: 100px;
+        }
+    </style>
+</head>
+<body>
+    <div id="grow-container">
+        <div id="grow-item1">Grow 1</div>
+        <div id="grow-item2">Grow 2</div>
+        <div id="grow-item3">Grow 3</div>
+    </div>
+    <div id="shrink-container">
+        <div id="shrink-item1">Shrink 1</div>
+        <div id="shrink-item2">Shrink 2</div>
+        <div id="shrink-item3">Shrink 3</div>
+    </div>
+    <div id="mixed-container">
+        <div id="mixed-item1">Mixed 1</div>
+        <div id="mixed-item2">Mixed 2</div>
+        <div id="mixed-item3">Mixed 3</div>
+    </div>
+</body>
+</html>

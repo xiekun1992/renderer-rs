@@ -135,6 +135,9 @@ pub struct FlexItem {
     pub main_margin: f32,
     pub cross_margin_before: f32,
     pub cross_margin_after: f32,
+    pub flex_grow: f32,
+    pub flex_shrink: f32,
+    pub base_size: f32,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -1035,6 +1038,9 @@ impl LayoutEngine {
                 let mm = child.dimensions.margin.vertical();
                 (h, w, mm, child.dimensions.margin.left, child.dimensions.margin.right)
             };
+            let flex_grow = self.get_flex_grow(&child.style);
+            let flex_shrink = self.get_flex_shrink(&child.style);
+            let base_size = main_size;
             all_items.push(FlexItem {
                 child_idx: i,
                 main_size,
@@ -1042,6 +1048,9 @@ impl LayoutEngine {
                 main_margin,
                 cross_margin_before,
                 cross_margin_after,
+                flex_grow,
+                flex_shrink,
+                base_size,
             });
         }
 
@@ -1061,26 +1070,26 @@ impl LayoutEngine {
             return;
         }
 
-        let mut lines: Vec<Vec<&FlexItem>> = Vec::new();
+        let mut lines: Vec<Vec<usize>> = Vec::new();
         if is_wrap {
-            let mut current_line: Vec<&FlexItem> = Vec::new();
+            let mut current_line: Vec<usize> = Vec::new();
             let mut current_line_size = 0.0_f32;
             
-            for item in &all_items {
+            for (i, item) in all_items.iter().enumerate() {
                 let item_total_size = item.main_size + item.main_margin;
                 if !current_line.is_empty() && current_line_size + item_total_size > container_main_size {
                     lines.push(current_line);
                     current_line = Vec::new();
                     current_line_size = 0.0;
                 }
-                current_line.push(item);
+                current_line.push(i);
                 current_line_size += item_total_size;
             }
             if !current_line.is_empty() {
                 lines.push(current_line);
             }
         } else {
-            lines.push(all_items.iter().collect());
+            lines.push((0..all_items.len()).collect());
         }
 
         if is_wrap_reverse {
@@ -1089,7 +1098,9 @@ impl LayoutEngine {
 
         let mut max_cross_in_lines: Vec<f32> = Vec::new();
         for line in &lines {
-            let max_cross = line.iter().map(|item| item.cross_size + item.cross_margin_before + item.cross_margin_after).fold(0.0_f32, f32::max);
+            let max_cross = line.iter()
+                .map(|&i| all_items[i].cross_size + all_items[i].cross_margin_before + all_items[i].cross_margin_after)
+                .fold(0.0_f32, f32::max);
             max_cross_in_lines.push(max_cross);
         }
 
@@ -1102,14 +1113,38 @@ impl LayoutEngine {
         };
 
         for (line_idx, line) in lines.iter().enumerate() {
+            let line_total_base: f32 = line.iter()
+                .map(|&i| all_items[i].base_size + all_items[i].main_margin)
+                .sum();
+            let line_free_space = container_main_size - line_total_base;
+            
+            let total_grow: f32 = line.iter().map(|&i| all_items[i].flex_grow).sum();
+            let total_shrink: f32 = line.iter()
+                .map(|&i| all_items[i].flex_shrink * all_items[i].base_size)
+                .sum();
+            
+            for &i in line {
+                if line_free_space > 0.0 && total_grow > 0.0 {
+                    let extra = (line_free_space * all_items[i].flex_grow) / total_grow;
+                    all_items[i].main_size = all_items[i].base_size + extra;
+                } else if line_free_space < 0.0 && total_shrink > 0.0 {
+                    let shrink_factor = (all_items[i].flex_shrink * all_items[i].base_size) / total_shrink;
+                    let shrink_amount = (-line_free_space) * shrink_factor;
+                    all_items[i].main_size = (all_items[i].base_size - shrink_amount).max(0.0);
+                }
+            }
+            
             let line_max_cross = max_cross_in_lines[line_idx];
-            let line_total_main: f32 = line.iter().map(|item| item.main_size + item.main_margin).sum();
-            let line_free_space = container_main_size - line_total_main;
+            let line_total_main: f32 = line.iter()
+                .map(|&i| all_items[i].main_size + all_items[i].main_margin)
+                .sum();
+            let line_free_space_after = container_main_size - line_total_main;
             let container_cross_size = if is_row { container_height } else { container_width };
 
+            let line_items: Vec<&FlexItem> = line.iter().map(|&i| &all_items[i]).collect();
             let (main_offsets, cross_offset_in_line) = Self::calculate_flex_positions_for_line(
-                line,
-                line_free_space,
+                &line_items,
+                line_free_space_after,
                 line_max_cross,
                 container_cross_size,
                 justify_content,
@@ -1118,7 +1153,8 @@ impl LayoutEngine {
                 is_reverse,
             );
 
-            for (item_idx, item) in line.iter().enumerate() {
+            for (item_idx, &i) in line.iter().enumerate() {
+                let item = &all_items[i];
                 let child = &mut layout_box.children[item.child_idx];
                 
                 let child_x = if is_row {
@@ -1142,6 +1178,12 @@ impl LayoutEngine {
                 
                 child.content_rect.x = child_x;
                 child.content_rect.y = child_y;
+                
+                if is_row {
+                    child.content_rect.width = item.main_size;
+                } else {
+                    child.content_rect.height = item.main_size;
+                }
                 
                 let child_position = self.get_position_type(&child.style);
                 if child_position == PositionType::Relative {
@@ -1266,6 +1308,20 @@ impl LayoutEngine {
                 _ => FlexWrap::Nowrap,
             },
             None => FlexWrap::Nowrap,
+        }
+    }
+
+    fn get_flex_grow(&self, style: &ComputedStyle) -> f32 {
+        match style.get("flex-grow") {
+            Some(value) => value.parse().unwrap_or(0.0),
+            None => 0.0,
+        }
+    }
+
+    fn get_flex_shrink(&self, style: &ComputedStyle) -> f32 {
+        match style.get("flex-shrink") {
+            Some(value) => value.parse().unwrap_or(1.0),
+            None => 1.0,
         }
     }
 
