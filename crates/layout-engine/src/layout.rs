@@ -886,7 +886,36 @@ impl LayoutEngine {
 
         if value.ends_with('%') {
             let percent: f32 = value.trim_end_matches('%').parse().unwrap_or(0.0);
-            return percent / 100.0 * self.viewport_width;
+            return percent / 100.0;
+        }
+
+        if value.ends_with("em") {
+            let em: f32 = value.trim_end_matches("em").parse().unwrap_or(1.0);
+            return em * 16.0;
+        }
+
+        if value.ends_with("rem") {
+            let rem: f32 = value.trim_end_matches("rem").parse().unwrap_or(1.0);
+            return rem * 16.0;
+        }
+
+        value.parse().unwrap_or(0.0)
+    }
+
+    fn parse_length_with_containing_block(&self, value: &str, containing_block_size: f32) -> f32 {
+        let value = value.trim();
+
+        if value == "auto" {
+            return 0.0;
+        }
+
+        if value.ends_with("px") {
+            return value.trim_end_matches("px").parse().unwrap_or(0.0);
+        }
+
+        if value.ends_with('%') {
+            let percent: f32 = value.trim_end_matches('%').parse().unwrap_or(0.0);
+            return percent / 100.0 * containing_block_size;
         }
 
         if value.ends_with("em") {
