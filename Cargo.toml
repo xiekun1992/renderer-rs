@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/font-rendering",
     "crates/layout-engine",
+    "crates/render-engine",
 ]
 
 [workspace.package]

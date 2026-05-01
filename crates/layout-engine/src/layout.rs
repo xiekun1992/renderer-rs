@@ -79,6 +79,81 @@ impl Default for WordWrap {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Direction {
+    Ltr,
+    Rtl,
+}
+
+impl Default for Direction {
+    fn default() -> Self {
+        Direction::Ltr
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum WritingMode {
+    HorizontalTb,
+    VerticalLr,
+    VerticalRl,
+}
+
+impl Default for WritingMode {
+    fn default() -> Self {
+        WritingMode::HorizontalTb
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ObjectFit {
+    Fill,
+    Contain,
+    Cover,
+    None,
+    ScaleDown,
+}
+
+impl Default for ObjectFit {
+    fn default() -> Self {
+        ObjectFit::Fill
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Transform {
+    pub translate_x: f32,
+    pub translate_y: f32,
+    pub rotate: f32,
+    pub scale_x: f32,
+    pub scale_y: f32,
+    pub skew_x: f32,
+    pub skew_y: f32,
+}
+
+impl Transform {
+    pub fn new() -> Self {
+        Self {
+            translate_x: 0.0,
+            translate_y: 0.0,
+            rotate: 0.0,
+            scale_x: 1.0,
+            scale_y: 1.0,
+            skew_x: 0.0,
+            skew_y: 0.0,
+        }
+    }
+    
+    pub fn is_identity(&self) -> bool {
+        self.translate_x == 0.0
+            && self.translate_y == 0.0
+            && self.rotate == 0.0
+            && self.scale_x == 1.0
+            && self.scale_y == 1.0
+            && self.skew_x == 0.0
+            && self.skew_y == 0.0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DisplayType {
     Block,
     Inline,
@@ -271,6 +346,10 @@ pub struct Dimensions {
     pub text_align: TextAlign,
     pub white_space: WhiteSpace,
     pub word_wrap: WordWrap,
+    pub transform: Transform,
+    pub direction: Direction,
+    pub writing_mode: WritingMode,
+    pub object_fit: ObjectFit,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -904,6 +983,38 @@ impl LayoutEngine {
             }
         }
 
+        if let Some(transform) = style.get("transform") {
+            dimensions.transform = self.parse_transform(transform);
+        }
+
+        if let Some(direction) = style.get("direction") {
+            match direction.trim() {
+                "ltr" => dimensions.direction = Direction::Ltr,
+                "rtl" => dimensions.direction = Direction::Rtl,
+                _ => {}
+            }
+        }
+
+        if let Some(writing_mode) = style.get("writing-mode") {
+            match writing_mode.trim() {
+                "horizontal-tb" => dimensions.writing_mode = WritingMode::HorizontalTb,
+                "vertical-lr" => dimensions.writing_mode = WritingMode::VerticalLr,
+                "vertical-rl" => dimensions.writing_mode = WritingMode::VerticalRl,
+                _ => {}
+            }
+        }
+
+        if let Some(object_fit) = style.get("object-fit") {
+            match object_fit.trim() {
+                "fill" => dimensions.object_fit = ObjectFit::Fill,
+                "contain" => dimensions.object_fit = ObjectFit::Contain,
+                "cover" => dimensions.object_fit = ObjectFit::Cover,
+                "none" => dimensions.object_fit = ObjectFit::None,
+                "scale-down" => dimensions.object_fit = ObjectFit::ScaleDown,
+                _ => {}
+            }
+        }
+
         dimensions
     }
 
@@ -940,6 +1051,143 @@ impl LayoutEngine {
         }
 
         position
+    }
+
+    fn parse_transform(&self, value: &str) -> Transform {
+        let mut transform = Transform::new();
+        let value = value.trim();
+        
+        let mut pos = 0;
+        let chars: Vec<char> = value.chars().collect();
+        
+        while pos < chars.len() {
+            while pos < chars.len() && chars[pos].is_whitespace() {
+                pos += 1;
+            }
+            
+            if pos >= chars.len() {
+                break;
+            }
+            
+            let mut func_name = String::new();
+            while pos < chars.len() && chars[pos].is_alphabetic() || (pos < chars.len() && chars[pos] == '-') {
+                if chars[pos].is_alphabetic() || chars[pos] == '-' {
+                    func_name.push(chars[pos]);
+                    pos += 1;
+                } else {
+                    break;
+                }
+            }
+            
+            while pos < chars.len() && chars[pos].is_whitespace() {
+                pos += 1;
+            }
+            
+            if pos >= chars.len() || chars[pos] != '(' {
+                continue;
+            }
+            pos += 1;
+            
+            let mut args_str = String::new();
+            let mut paren_count = 1;
+            while pos < chars.len() && paren_count > 0 {
+                if chars[pos] == '(' {
+                    paren_count += 1;
+                } else if chars[pos] == ')' {
+                    paren_count -= 1;
+                    if paren_count == 0 {
+                        pos += 1;
+                        break;
+                    }
+                }
+                if paren_count > 0 {
+                    args_str.push(chars[pos]);
+                }
+                pos += 1;
+            }
+            
+            let args: Vec<&str> = args_str.split(',').map(|s| s.trim()).collect();
+            
+            match func_name.as_str() {
+                "translate" | "translateX" | "translateY" => {
+                    if func_name == "translate" && args.len() >= 1 {
+                        transform.translate_x = self.parse_length(args[0]);
+                        if args.len() >= 2 {
+                            transform.translate_y = self.parse_length(args[1]);
+                        }
+                    } else if func_name == "translateX" && !args.is_empty() {
+                        transform.translate_x = self.parse_length(args[0]);
+                    } else if func_name == "translateY" && !args.is_empty() {
+                        transform.translate_y = self.parse_length(args[0]);
+                    }
+                }
+                "rotate" => {
+                    if !args.is_empty() {
+                        let angle = args[0].trim();
+                        let deg = if angle.ends_with("deg") {
+                            angle.trim_end_matches("deg").parse().unwrap_or(0.0)
+                        } else if angle.ends_with("rad") {
+                            let rad: f32 = angle.trim_end_matches("rad").parse().unwrap_or(0.0);
+                            rad.to_degrees()
+                        } else {
+                            angle.parse().unwrap_or(0.0)
+                        };
+                        transform.rotate = deg;
+                    }
+                }
+                "scale" | "scaleX" | "scaleY" => {
+                    if func_name == "scale" && !args.is_empty() {
+                        let sx = args[0].parse().unwrap_or(1.0);
+                        transform.scale_x = sx;
+                        transform.scale_y = if args.len() >= 2 {
+                            args[1].parse().unwrap_or(sx)
+                        } else {
+                            sx
+                        };
+                    } else if func_name == "scaleX" && !args.is_empty() {
+                        transform.scale_x = args[0].parse().unwrap_or(1.0);
+                    } else if func_name == "scaleY" && !args.is_empty() {
+                        transform.scale_y = args[0].parse().unwrap_or(1.0);
+                    }
+                }
+                "skew" | "skewX" | "skewY" => {
+                    if func_name == "skew" && !args.is_empty() {
+                        let angle = args[0].trim();
+                        let deg = if angle.ends_with("deg") {
+                            angle.trim_end_matches("deg").parse().unwrap_or(0.0)
+                        } else {
+                            angle.parse().unwrap_or(0.0)
+                        };
+                        transform.skew_x = deg;
+                        if args.len() >= 2 {
+                            let angle2 = args[1].trim();
+                            transform.skew_y = if angle2.ends_with("deg") {
+                                angle2.trim_end_matches("deg").parse().unwrap_or(0.0)
+                            } else {
+                                angle2.parse().unwrap_or(0.0)
+                            };
+                        }
+                    } else if func_name == "skewX" && !args.is_empty() {
+                        let angle = args[0].trim();
+                        transform.skew_x = if angle.ends_with("deg") {
+                            angle.trim_end_matches("deg").parse().unwrap_or(0.0)
+                        } else {
+                            angle.parse().unwrap_or(0.0)
+                        };
+                    } else if func_name == "skewY" && !args.is_empty() {
+                        let angle = args[0].trim();
+                        transform.skew_y = if angle.ends_with("deg") {
+                            angle.trim_end_matches("deg").parse().unwrap_or(0.0)
+                        } else {
+                            angle.parse().unwrap_or(0.0)
+                        };
+                    }
+                }
+                _ => {}
+            }
+        }
+        
+        transform
     }
 
     fn get_position_type(&self, style: &ComputedStyle) -> PositionType {
@@ -1443,6 +1691,9 @@ impl LayoutEngine {
             self.layout_box(child, &child_containing_block);
         }
 
+        x += layout_box.dimensions.transform.translate_x;
+        y += layout_box.dimensions.transform.translate_y;
+
         layout_box.content_rect = Rect::new(x, y, outer_width, outer_height);
     }
 
@@ -1850,6 +2101,9 @@ impl LayoutEngine {
                 final_y -= bottom;
             }
         }
+
+        x += layout_box.dimensions.transform.translate_x;
+        final_y += layout_box.dimensions.transform.translate_y;
 
         layout_box.content_rect = Rect::new(
             x,

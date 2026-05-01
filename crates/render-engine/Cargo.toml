@@ -1,0 +1,13 @@
+[package]
+name = "render-engine"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+layout-engine = { path = "../layout-engine" }
+glfw.workspace = true
+gl.workspace = true
+ab_glyph.workspace = true
+log.workspace = true
+env_logger.workspace = true
+once_cell.workspace = true

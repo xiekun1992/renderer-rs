@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 800px;
+            height: 600px;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: Arial, sans-serif;
+        }
+        
+        #transform-translate {
+            width: 100px;
+            height: 50px;
+            transform: translate(20px, 10px);
+            background-color: lightblue;
+        }
+        
+        #transform-translate-x {
+            width: 100px;
+            height: 50px;
+            transform: translateX(30px);
+            background-color: lightcoral;
+        }
+        
+        #transform-translate-y {
+            width: 100px;
+            height: 50px;
+            transform: translateY(15px);
+            background-color: lightgreen;
+        }
+        
+        #direction-ltr {
+            width: 200px;
+            height: 50px;
+            direction: ltr;
+            background-color: lightsalmon;
+        }
+        
+        #direction-rtl {
+            width: 200px;
+            height: 50px;
+            direction: rtl;
+            background-color: lightseagreen;
+        }
+        
+        #writing-mode-horizontal {
+            width: 200px;
+            height: 50px;
+            writing-mode: horizontal-tb;
+            background-color: lightsteelblue;
+        }
+        
+        #writing-mode-vertical-lr {
+            width: 100px;
+            height: 150px;
+            writing-mode: vertical-lr;
+            background-color: lavender;
+        }
+        
+        #writing-mode-vertical-rl {
+            width: 100px;
+            height: 150px;
+            writing-mode: vertical-rl;
+            background-color: thistle;
+        }
+        
+        #object-fit-container {
+            width: 400px;
+            height: 100px;
+            background-color: #eee;
+        }
+        
+        #object-fit-fill {
+            width: 100px;
+            height: 80px;
+            object-fit: fill;
+            background-color: plum;
+        }
+        
+        #object-fit-contain {
+            width: 100px;
+            height: 80px;
+            object-fit: contain;
+            background-color: peachpuff;
+        }
+        
+        #object-fit-cover {
+            width: 100px;
+            height: 80px;
+            object-fit: cover;
+            background-color: paleturquoise;
+        }
+    </style>
+</head>
+<body>
+    <div id="transform-translate">Translate</div>
+    <div id="transform-translate-x">TranslateX</div>
+    <div id="transform-translate-y">TranslateY</div>
+    <div id="direction-ltr">LTR direction</div>
+    <div id="direction-rtl">RTL direction</div>
+    <div id="writing-mode-horizontal">Horizontal TB</div>
+    <div id="writing-mode-vertical-lr">Vertical LR</div>
+    <div id="writing-mode-vertical-rl">Vertical RL</div>
+    <div id="object-fit-container">
+        <div id="object-fit-fill">Fill</div>
+        <div id="object-fit-contain">Contain</div>
+        <div id="object-fit-cover">Cover</div>
+    </div>
+</body>
+</html>
