@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 800px;
+            height: 600px;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: Arial, sans-serif;
+        }
+        
+        #aspect-ratio-width {
+            width: 200px;
+            aspect-ratio: 16/9;
+            background-color: lightblue;
+        }
+        
+        #aspect-ratio-height {
+            height: 100px;
+            aspect-ratio: 2/1;
+            background-color: lightcoral;
+        }
+        
+        #aspect-ratio-number {
+            width: 150px;
+            aspect-ratio: 1.5;
+            background-color: lightgreen;
+        }
+        
+        #calc-width {
+            width: calc(100% - 40px);
+            height: 50px;
+            background-color: lightyellow;
+        }
+        
+        #calc-complex {
+            width: calc(50% + 100px - 20px);
+            height: 50px;
+            background-color: lightpink;
+        }
+        
+        #margin-auto-center {
+            width: 200px;
+            height: 50px;
+            margin: 0 auto;
+            background-color: lightsalmon;
+        }
+        
+        #margin-left-auto {
+            width: 150px;
+            height: 50px;
+            margin-left: auto;
+            margin-right: 20px;
+            background-color: lightseagreen;
+        }
+        
+        #stretch-container {
+            position: relative;
+            width: 400px;
+            height: 200px;
+            background-color: #eee;
+        }
+        
+        #stretch-horizontal {
+            position: absolute;
+            left: 20px;
+            right: 20px;
+            top: 10px;
+            height: 40px;
+            background-color: lightsteelblue;
+        }
+        
+        #stretch-vertical {
+            position: absolute;
+            top: 60px;
+            bottom: 20px;
+            left: 10px;
+            width: 80px;
+            background-color: lavender;
+        }
+        
+        #stretch-both {
+            position: absolute;
+            left: 100px;
+            right: 20px;
+            top: 80px;
+            bottom: 30px;
+            background-color: thistle;
+        }
+    </style>
+</head>
+<body>
+    <div id="aspect-ratio-width">16:9 from width</div>
+    <div id="aspect-ratio-height">2:1 from height</div>
+    <div id="aspect-ratio-number">1.5 ratio</div>
+    <div id="calc-width">calc(100% - 40px)</div>
+    <div id="calc-complex">calc(50% + 100px - 20px)</div>
+    <div id="margin-auto-center">margin auto center</div>
+    <div id="margin-left-auto">margin-left auto</div>
+    <div id="stretch-container">
+        <div id="stretch-horizontal">stretch horizontal</div>
+        <div id="stretch-vertical">stretch vertical</div>
+        <div id="stretch-both">stretch both</div>
+    </div>
+</body>
+</html>

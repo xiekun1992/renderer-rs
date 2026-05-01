@@ -21,6 +21,19 @@ impl Default for VerticalAlign {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Visibility {
+    Visible,
+    Hidden,
+    Collapse,
+}
+
+impl Default for Visibility {
+    fn default() -> Self {
+        Visibility::Visible
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DisplayType {
     Block,
     Inline,
@@ -207,6 +220,9 @@ pub struct Dimensions {
     pub margin: EdgeValues,
     pub position: Position,
     pub z_index: Option<i32>,
+    pub aspect_ratio: Option<f32>,
+    pub visibility: Visibility,
+    pub opacity: f32,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -223,11 +239,15 @@ pub struct EdgeValues {
     pub right: f32,
     pub bottom: f32,
     pub left: f32,
+    pub top_auto: bool,
+    pub right_auto: bool,
+    pub bottom_auto: bool,
+    pub left_auto: bool,
 }
 
 impl EdgeValues {
     pub fn new(top: f32, right: f32, bottom: f32, left: f32) -> Self {
-        Self { top, right, bottom, left }
+        Self { top, right, bottom, left, top_auto: false, right_auto: false, bottom_auto: false, left_auto: false }
     }
 
     pub fn all(value: f32) -> Self {
@@ -766,6 +786,39 @@ impl LayoutEngine {
             }
         }
 
+        if let Some(aspect_ratio) = style.get("aspect-ratio") {
+            let aspect_ratio = aspect_ratio.trim();
+            if aspect_ratio.contains('/') {
+                let parts: Vec<&str> = aspect_ratio.split('/').collect();
+                if parts.len() == 2 {
+                    if let (Ok(w), Ok(h)) = (parts[0].trim().parse::<f32>(), parts[1].trim().parse::<f32>()) {
+                        if h > 0.0 {
+                            dimensions.aspect_ratio = Some(w / h);
+                        }
+                    }
+                }
+            } else if let Ok(value) = aspect_ratio.parse::<f32>() {
+                if value > 0.0 {
+                    dimensions.aspect_ratio = Some(value);
+                }
+            }
+        }
+
+        if let Some(visibility) = style.get("visibility") {
+            match visibility.trim() {
+                "visible" => dimensions.visibility = Visibility::Visible,
+                "hidden" => dimensions.visibility = Visibility::Hidden,
+                "collapse" => dimensions.visibility = Visibility::Collapse,
+                _ => {}
+            }
+        }
+
+        if let Some(opacity) = style.get("opacity") {
+            if let Ok(value) = opacity.trim().parse::<f32>() {
+                dimensions.opacity = value.clamp(0.0, 1.0);
+            }
+        }
+
         dimensions
     }
 
@@ -825,20 +878,27 @@ impl LayoutEngine {
             match parts.len() {
                 1 => {
                     let v = self.parse_length(parts[0]);
-                    edges = EdgeValues::all(v);
+                    let is_auto = parts[0].trim() == "auto";
+                    edges = EdgeValues { top: v, right: v, bottom: v, left: v, top_auto: is_auto, right_auto: is_auto, bottom_auto: is_auto, left_auto: is_auto };
                 }
                 2 => {
                     let v1 = self.parse_length(parts[0]);
                     let v2 = self.parse_length(parts[1]);
-                    edges = EdgeValues::new(v1, v2, v1, v2);
+                    let is_auto_v = parts[0].trim() == "auto";
+                    let is_auto_h = parts[1].trim() == "auto";
+                    edges = EdgeValues { top: v1, right: v2, bottom: v1, left: v2, top_auto: is_auto_v, right_auto: is_auto_h, bottom_auto: is_auto_v, left_auto: is_auto_h };
                 }
                 4 => {
-                    edges = EdgeValues::new(
-                        self.parse_length(parts[0]),
-                        self.parse_length(parts[1]),
-                        self.parse_length(parts[2]),
-                        self.parse_length(parts[3]),
-                    );
+                    edges = EdgeValues {
+                        top: self.parse_length(parts[0]),
+                        right: self.parse_length(parts[1]),
+                        bottom: self.parse_length(parts[2]),
+                        left: self.parse_length(parts[3]),
+                        top_auto: parts[0].trim() == "auto",
+                        right_auto: parts[1].trim() == "auto",
+                        bottom_auto: parts[2].trim() == "auto",
+                        left_auto: parts[3].trim() == "auto",
+                    };
                 }
                 _ => {}
             }
@@ -846,15 +906,19 @@ impl LayoutEngine {
 
         if let Some(value) = style.get(&format!("{}-top", property)) {
             edges.top = self.parse_length(value);
+            edges.top_auto = value.trim() == "auto";
         }
         if let Some(value) = style.get(&format!("{}-right", property)) {
             edges.right = self.parse_length(value);
+            edges.right_auto = value.trim() == "auto";
         }
         if let Some(value) = style.get(&format!("{}-bottom", property)) {
             edges.bottom = self.parse_length(value);
+            edges.bottom_auto = value.trim() == "auto";
         }
         if let Some(value) = style.get(&format!("{}-left", property)) {
             edges.left = self.parse_length(value);
+            edges.left_auto = value.trim() == "auto";
         }
 
         edges
@@ -902,6 +966,10 @@ impl LayoutEngine {
             return 0.0;
         }
 
+        if value.starts_with("calc(") && value.ends_with(')') {
+            return 0.0;
+        }
+
         if value.ends_with("px") {
             return value.trim_end_matches("px").parse().unwrap_or(0.0);
         }
@@ -924,6 +992,114 @@ impl LayoutEngine {
         value.parse().unwrap_or(0.0)
     }
 
+    fn parse_calc(&self, value: &str, containing_block_size: f32) -> Option<f32> {
+        let value = value.trim();
+        
+        if !value.starts_with("calc(") || !value.ends_with(')') {
+            return None;
+        }
+        
+        let expr = &value[5..value.len()-1];
+        let expr = expr.trim();
+        
+        let mut result = 0.0_f32;
+        let mut current_op = '+';
+        let mut current_num = String::new();
+        let mut current_unit = String::new();
+        let mut i = 0;
+        let chars: Vec<char> = expr.chars().collect();
+        
+        while i < chars.len() {
+            let c = chars[i];
+            
+            if c == '+' || c == '-' {
+                if !current_num.is_empty() {
+                    let num = self.parse_calc_value(&current_num, &current_unit, containing_block_size);
+                    result = self.apply_calc_op(result, num, current_op);
+                    current_num.clear();
+                    current_unit.clear();
+                }
+                current_op = c;
+                i += 1;
+            } else if c == '*' || c == '/' {
+                if !current_num.is_empty() {
+                    let num = self.parse_calc_value(&current_num, &current_unit, containing_block_size);
+                    current_num.clear();
+                    current_unit.clear();
+                    
+                    i += 1;
+                    while i < chars.len() && chars[i].is_whitespace() {
+                        i += 1;
+                    }
+                    
+                    let mut next_num = String::new();
+                    let mut next_unit = String::new();
+                    while i < chars.len() && !chars[i].is_whitespace() && chars[i] != '+' && chars[i] != '-' && chars[i] != '*' && chars[i] != '/' {
+                        if chars[i].is_ascii_digit() || chars[i] == '.' {
+                            next_num.push(chars[i]);
+                        } else {
+                            next_unit.push(chars[i]);
+                        }
+                        i += 1;
+                    }
+                    
+                    let next_val = self.parse_calc_value(&next_num, &next_unit, containing_block_size);
+                    let combined = if c == '*' { num * next_val } else { num / next_val };
+                    result = self.apply_calc_op(result, combined, current_op);
+                    current_op = '+';
+                } else {
+                    i += 1;
+                }
+            } else if c.is_whitespace() {
+                if !current_num.is_empty() && current_unit.is_empty() {
+                    i += 1;
+                    while i < chars.len() && chars[i].is_whitespace() {
+                        i += 1;
+                    }
+                    while i < chars.len() && !chars[i].is_whitespace() && chars[i] != '+' && chars[i] != '-' && chars[i] != '*' && chars[i] != '/' {
+                        current_unit.push(chars[i]);
+                        i += 1;
+                    }
+                    continue;
+                }
+                i += 1;
+            } else if c.is_ascii_digit() || c == '.' {
+                current_num.push(c);
+                i += 1;
+            } else {
+                current_unit.push(c);
+                i += 1;
+            }
+        }
+        
+        if !current_num.is_empty() {
+            let num = self.parse_calc_value(&current_num, &current_unit, containing_block_size);
+            result = self.apply_calc_op(result, num, current_op);
+        }
+        
+        Some(result)
+    }
+
+    fn parse_calc_value(&self, num_str: &str, unit: &str, containing_block_size: f32) -> f32 {
+        let num: f32 = num_str.parse().unwrap_or(0.0);
+        match unit.trim() {
+            "px" => num,
+            "%" => num / 100.0 * containing_block_size,
+            "em" => num * 16.0,
+            "rem" => num * 16.0,
+            "" => num,
+            _ => num,
+        }
+    }
+
+    fn apply_calc_op(&self, a: f32, b: f32, op: char) -> f32 {
+        match op {
+            '+' => a + b,
+            '-' => a - b,
+            _ => a,
+        }
+    }
+
     fn resolve_percentage(&self, value: f32, containing_block_size: f32) -> f32 {
         if value < 0.0 {
             let percent = -value;
@@ -931,6 +1107,16 @@ impl LayoutEngine {
         } else {
             value
         }
+    }
+
+    fn parse_length_with_calc(&self, value: &str, containing_block_size: f32) -> f32 {
+        let value = value.trim();
+        
+        if let Some(result) = self.parse_calc(value, containing_block_size) {
+            return result;
+        }
+        
+        self.parse_length_with_containing_block(value, containing_block_size)
     }
 
     fn resolve_edge_percentages(&self, edges: EdgeValues, containing_block_size: f32) -> EdgeValues {
@@ -1033,8 +1219,16 @@ impl LayoutEngine {
 
     fn layout_absolute(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
         let box_sizing = self.get_box_sizing(&layout_box.style);
+        let position = &layout_box.dimensions.position;
         
-        let mut content_width = if layout_box.dimensions.width > 0.0 {
+        let has_left = position.left.is_some();
+        let has_right = position.right.is_some();
+        let has_top = position.top.is_some();
+        let has_bottom = position.bottom.is_some();
+        let has_explicit_width = layout_box.dimensions.width != 0.0;
+        let has_explicit_height = layout_box.dimensions.height != 0.0;
+        
+        let mut content_width = if has_explicit_width {
             if box_sizing == BoxSizing::BorderBox {
                 layout_box.dimensions.width
                     - layout_box.dimensions.padding.horizontal()
@@ -1042,6 +1236,15 @@ impl LayoutEngine {
             } else {
                 layout_box.dimensions.width
             }
+        } else if has_left && has_right {
+            let left = position.left.unwrap_or(0.0);
+            let right = position.right.unwrap_or(0.0);
+            containing_block.width
+                - left
+                - right
+                - layout_box.dimensions.margin.horizontal()
+                - layout_box.dimensions.padding.horizontal()
+                - layout_box.dimensions.border.horizontal()
         } else {
             containing_block.width
                 - layout_box.dimensions.margin.horizontal()
@@ -1049,7 +1252,7 @@ impl LayoutEngine {
                 - layout_box.dimensions.border.horizontal()
         };
 
-        let mut content_height = if layout_box.dimensions.height > 0.0 {
+        let mut content_height = if has_explicit_height {
             if box_sizing == BoxSizing::BorderBox {
                 layout_box.dimensions.height
                     - layout_box.dimensions.padding.vertical()
@@ -1057,6 +1260,15 @@ impl LayoutEngine {
             } else {
                 layout_box.dimensions.height
             }
+        } else if has_top && has_bottom {
+            let top = position.top.unwrap_or(0.0);
+            let bottom = position.bottom.unwrap_or(0.0);
+            containing_block.height
+                - top
+                - bottom
+                - layout_box.dimensions.margin.vertical()
+                - layout_box.dimensions.padding.vertical()
+                - layout_box.dimensions.border.vertical()
         } else {
             containing_block.height
                 - layout_box.dimensions.margin.vertical()
@@ -1071,6 +1283,17 @@ impl LayoutEngine {
         );
         content_width = constrained_width;
         content_height = constrained_height;
+
+        if let Some(aspect_ratio) = layout_box.dimensions.aspect_ratio {
+            let has_explicit_width = layout_box.dimensions.width != 0.0;
+            let has_explicit_height = layout_box.dimensions.height != 0.0;
+            
+            if has_explicit_width && !has_explicit_height {
+                content_height = content_width / aspect_ratio;
+            } else if has_explicit_height && !has_explicit_width {
+                content_width = content_height * aspect_ratio;
+            }
+        }
 
         let outer_width = content_width
             + layout_box.dimensions.padding.horizontal()
@@ -1118,7 +1341,37 @@ impl LayoutEngine {
         let resolved_padding = self.resolve_edge_percentages(layout_box.dimensions.padding, containing_block.width);
         let resolved_margin = self.resolve_edge_percentages(layout_box.dimensions.margin, containing_block.width);
         
-        let mut content_width = if layout_box.dimensions.width != 0.0 {
+        let width_value = layout_box.style.get("width").map(|s| s.to_string());
+        let height_value = layout_box.style.get("height").map(|s| s.to_string());
+        
+        let mut content_width = if let Some(ref w) = width_value {
+            if w.trim().starts_with("calc(") {
+                let calculated = self.parse_length_with_calc(w, containing_block.width);
+                if box_sizing == BoxSizing::BorderBox {
+                    calculated - resolved_padding.horizontal() - layout_box.dimensions.border.horizontal()
+                } else {
+                    calculated
+                }
+            } else if layout_box.dimensions.width != 0.0 {
+                let width = if layout_box.dimensions.width < 0.0 {
+                    let percent = -layout_box.dimensions.width;
+                    percent / 100.0 * containing_block.width
+                } else {
+                    layout_box.dimensions.width
+                };
+                
+                if box_sizing == BoxSizing::BorderBox {
+                    width - resolved_padding.horizontal() - layout_box.dimensions.border.horizontal()
+                } else {
+                    width
+                }
+            } else {
+                containing_block.width
+                    - resolved_margin.horizontal()
+                    - resolved_padding.horizontal()
+                    - layout_box.dimensions.border.horizontal()
+            }
+        } else if layout_box.dimensions.width != 0.0 {
             let width = if layout_box.dimensions.width < 0.0 {
                 let percent = -layout_box.dimensions.width;
                 percent / 100.0 * containing_block.width
@@ -1127,9 +1380,7 @@ impl LayoutEngine {
             };
             
             if box_sizing == BoxSizing::BorderBox {
-                width
-                    - resolved_padding.horizontal()
-                    - layout_box.dimensions.border.horizontal()
+                width - resolved_padding.horizontal() - layout_box.dimensions.border.horizontal()
             } else {
                 width
             }
@@ -1384,7 +1635,35 @@ impl LayoutEngine {
             0.0
         };
 
-        let mut content_height = if layout_box.dimensions.height != 0.0 {
+        let mut content_height = if let Some(ref h) = height_value {
+            if h.trim().starts_with("calc(") {
+                let calculated = self.parse_length_with_calc(h, containing_block.height);
+                if box_sizing == BoxSizing::BorderBox {
+                    calculated - padding_top - padding_bottom - layout_box.dimensions.border.vertical()
+                } else {
+                    calculated
+                }
+            } else if layout_box.dimensions.height != 0.0 {
+                let height = if layout_box.dimensions.height < 0.0 {
+                    let percent = -layout_box.dimensions.height;
+                    percent / 100.0 * containing_block.height
+                } else {
+                    layout_box.dimensions.height
+                };
+                
+                if box_sizing == BoxSizing::BorderBox {
+                    height - padding_top - padding_bottom - layout_box.dimensions.border.vertical()
+                } else {
+                    height
+                }
+            } else {
+                let children_height = y - start_y;
+                let float_height = left_float_max_y.max(right_float_max_y) - start_y;
+                let inline_height = inline_block_final_height;
+                let max_height = children_height.max(float_height).max(inline_height);
+                if max_height > 0.0 { max_height } else { 0.0 }
+            }
+        } else if layout_box.dimensions.height != 0.0 {
             let height = if layout_box.dimensions.height < 0.0 {
                 let percent = -layout_box.dimensions.height;
                 percent / 100.0 * containing_block.height
@@ -1393,10 +1672,7 @@ impl LayoutEngine {
             };
             
             if box_sizing == BoxSizing::BorderBox {
-                height
-                    - padding_top
-                    - padding_bottom
-                    - layout_box.dimensions.border.vertical()
+                height - padding_top - padding_bottom - layout_box.dimensions.border.vertical()
             } else {
                 height
             }
@@ -1405,13 +1681,9 @@ impl LayoutEngine {
             let float_height = left_float_max_y.max(right_float_max_y) - start_y;
             let inline_height = inline_block_final_height;
             let max_height = children_height.max(float_height).max(inline_height);
-            if max_height > 0.0 {
-                max_height
-            } else {
-                0.0
-            }
+            if max_height > 0.0 { max_height } else { 0.0 }
         };
-
+        
         let (constrained_width, constrained_height) = self.apply_size_constraints(
             content_width,
             content_height,
@@ -1419,6 +1691,17 @@ impl LayoutEngine {
         );
         content_width = constrained_width;
         content_height = constrained_height;
+
+        if let Some(aspect_ratio) = layout_box.dimensions.aspect_ratio {
+            let has_explicit_width = width_value.is_some();
+            let has_explicit_height = height_value.is_some();
+            
+            if has_explicit_width && !has_explicit_height {
+                content_height = content_width / aspect_ratio;
+            } else if has_explicit_height && !has_explicit_width {
+                content_width = content_height * aspect_ratio;
+            }
+        }
 
         let outer_width = content_width
             + padding_left
@@ -1429,7 +1712,18 @@ impl LayoutEngine {
             + padding_bottom
             + layout_box.dimensions.border.vertical();
 
-        let mut x = containing_block.x + margin_left;
+        let available_width = containing_block.width - outer_width;
+        let (final_margin_left, final_margin_right) = if layout_box.dimensions.margin.left_auto && layout_box.dimensions.margin.right_auto {
+            (available_width / 2.0, available_width / 2.0)
+        } else if layout_box.dimensions.margin.left_auto {
+            (available_width - margin_right, margin_right)
+        } else if layout_box.dimensions.margin.right_auto {
+            (margin_left, available_width - margin_left)
+        } else {
+            (margin_left, margin_right)
+        };
+
+        let mut x = containing_block.x + final_margin_left;
         let mut final_y = start_y;
 
         if position_type == PositionType::Relative {
