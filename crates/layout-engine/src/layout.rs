@@ -224,17 +224,109 @@ impl LayoutEngine {
             if let Some(body) = body_box {
                 self.layout_body(body, &containing_block);
             }
+            
+            self.layout_positioned_elements(&mut layout_root, &containing_block);
             return layout_root;
         }
         
         let body_box = Self::find_body_layout(&mut layout_root);
         if let Some(body) = body_box {
             self.layout_body(body, &containing_block);
-            return layout_root;
         }
         
-        self.layout_box(&mut layout_root, &containing_block);
+        self.layout_positioned_elements(&mut layout_root, &containing_block);
         layout_root
+    }
+    
+    fn layout_positioned_elements(&self, root: &mut LayoutBox, viewport: &Rect) {
+        let mut positioned_elements: Vec<Vec<usize>> = Vec::new();
+        self.collect_positioned_elements(root, &mut positioned_elements, Vec::new());
+        
+        for path in positioned_elements {
+            let containing_block = self.find_positioned_containing_block(root, &path);
+            self.layout_positioned_child(root, &path, &containing_block, viewport);
+        }
+    }
+    
+    fn collect_positioned_elements<'a>(
+        &self,
+        layout_box: &mut LayoutBox,
+        result: &mut Vec<Vec<usize>>,
+        current_path: Vec<usize>,
+    ) {
+        for (i, child) in layout_box.children.iter_mut().enumerate() {
+            if Self::is_text_only(child) {
+                continue;
+            }
+            
+            let child_position = self.get_position_type(&child.style);
+            if child_position == PositionType::Absolute || child_position == PositionType::Fixed {
+                let mut path = current_path.clone();
+                path.push(i);
+                result.push(path);
+            }
+            
+            let mut child_path = current_path.clone();
+            child_path.push(i);
+            self.collect_positioned_elements(child, result, child_path);
+        }
+    }
+    
+    fn find_positioned_containing_block(&self, root: &LayoutBox, path: &[usize]) -> Rect {
+        let mut current = root;
+        let mut containing_block = root.content_rect;
+        
+        for &idx in path {
+            let current_position = self.get_position_type(&current.style);
+            if current_position == PositionType::Relative 
+                || current_position == PositionType::Absolute 
+                || current_position == PositionType::Fixed {
+                containing_block = current.content_rect;
+            }
+            
+            if idx < current.children.len() {
+                current = &current.children[idx];
+            }
+        }
+        
+        containing_block
+    }
+    
+    fn layout_positioned_child(
+        &self,
+        root: &mut LayoutBox,
+        path: &[usize],
+        containing_block: &Rect,
+        viewport: &Rect,
+    ) {
+        if path.is_empty() {
+            return;
+        }
+        
+        let mut current = root;
+        for &idx in &path[..path.len() - 1] {
+            if idx < current.children.len() {
+                current = &mut current.children[idx];
+            } else {
+                return;
+            }
+        }
+        
+        let last_idx = path[path.len() - 1];
+        if last_idx >= current.children.len() {
+            return;
+        }
+        
+        let child = &mut current.children[last_idx];
+        let position_type = self.get_position_type(&child.style);
+        
+        let actual_containing_block = if position_type == PositionType::Fixed {
+            *viewport
+        } else {
+            *containing_block
+        };
+        
+        self.layout_absolute(child, &actual_containing_block);
     }
     
     fn find_html_layout(layout_box: &mut LayoutBox) -> Option<&mut LayoutBox> {
@@ -309,6 +401,11 @@ impl LayoutEngine {
 
         for child in &mut layout_box.children {
             if Self::is_text_only(child) {
+                continue;
+            }
+            
+            let child_position = self.get_position_type(&child.style);
+            if child_position == PositionType::Absolute || child_position == PositionType::Fixed {
                 continue;
             }
             
@@ -617,7 +714,13 @@ impl LayoutEngine {
     }
 
     fn layout_box(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
+        let position_type = self.get_position_type(&layout_box.style);
         let display = self.get_display_type(&layout_box.style);
+        
+        if position_type == PositionType::Absolute || position_type == PositionType::Fixed {
+            self.layout_absolute(layout_box, containing_block);
+            return;
+        }
         
         if display == DisplayType::Flex {
             self.layout_flex(layout_box, containing_block);
@@ -635,6 +738,83 @@ impl LayoutEngine {
                 self.layout_anonymous(layout_box, containing_block);
             }
         }
+    }
+
+    fn layout_absolute(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
+        let box_sizing = self.get_box_sizing(&layout_box.style);
+        
+        let outer_width = if layout_box.dimensions.width > 0.0 {
+            layout_box.dimensions.width
+        } else {
+            containing_block.width
+                - layout_box.dimensions.margin.horizontal()
+        };
+
+        let content_width = if layout_box.dimensions.width > 0.0 {
+            if box_sizing == BoxSizing::BorderBox {
+                layout_box.dimensions.width
+                    - layout_box.dimensions.padding.horizontal()
+                    - layout_box.dimensions.border.horizontal()
+            } else {
+                layout_box.dimensions.width
+            }
+        } else {
+            outer_width
+                - layout_box.dimensions.padding.horizontal()
+                - layout_box.dimensions.border.horizontal()
+        };
+
+        let outer_height = if layout_box.dimensions.height > 0.0 {
+            layout_box.dimensions.height
+        } else {
+            containing_block.height
+                - layout_box.dimensions.margin.vertical()
+        };
+
+        let content_height = if layout_box.dimensions.height > 0.0 {
+            if box_sizing == BoxSizing::BorderBox {
+                layout_box.dimensions.height
+                    - layout_box.dimensions.padding.vertical()
+                    - layout_box.dimensions.border.vertical()
+            } else {
+                layout_box.dimensions.height
+            }
+        } else {
+            outer_height
+                - layout_box.dimensions.padding.vertical()
+                - layout_box.dimensions.border.vertical()
+        };
+
+        let mut x = containing_block.x + layout_box.dimensions.margin.left;
+        let mut y = containing_block.y + layout_box.dimensions.margin.top;
+
+        if let Some(left) = layout_box.dimensions.position.left {
+            x = containing_block.x + left + layout_box.dimensions.margin.left;
+        } else if let Some(right) = layout_box.dimensions.position.right {
+            x = containing_block.x + containing_block.width - right - outer_width;
+        }
+
+        if let Some(top) = layout_box.dimensions.position.top {
+            y = containing_block.y + top + layout_box.dimensions.margin.top;
+        } else if let Some(bottom) = layout_box.dimensions.position.bottom {
+            y = containing_block.y + containing_block.height - bottom - outer_height;
+        }
+
+        let child_containing_block = Rect::new(
+            x + layout_box.dimensions.padding.left + layout_box.dimensions.border.left,
+            y + layout_box.dimensions.padding.top + layout_box.dimensions.border.top,
+            content_width,
+            content_height,
+        );
+
+        for child in &mut layout_box.children {
+            if Self::is_text_only(child) {
+                continue;
+            }
+            self.layout_box(child, &child_containing_block);
+        }
+
+        layout_box.content_rect = Rect::new(x, y, outer_width, outer_height);
     }
 
     fn layout_block(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
@@ -668,6 +848,11 @@ impl LayoutEngine {
                 continue;
             }
             
+            let child_position = self.get_position_type(&child.style);
+            if child_position == PositionType::Absolute || child_position == PositionType::Fixed {
+                continue;
+            }
+            
             let child_containing_block = Rect::new(
                 containing_block.x + layout_box.dimensions.margin.left
                     + layout_box.dimensions.padding.left
@@ -679,11 +864,8 @@ impl LayoutEngine {
 
             self.layout_box(child, &child_containing_block);
 
-            let child_position = self.get_position_type(&child.style);
-            if child_position == PositionType::Static || child_position == PositionType::Relative {
-                y += child.content_rect.height
-                    + child.dimensions.margin.vertical();
-            }
+            y += child.content_rect.height
+                + child.dimensions.margin.vertical();
         }
 
         let content_height = if layout_box.dimensions.height > 0.0 {
@@ -695,7 +877,12 @@ impl LayoutEngine {
                 layout_box.dimensions.height
             }
         } else {
-            y - start_y
+            let children_height = y - start_y;
+            if children_height > 0.0 {
+                children_height
+            } else {
+                0.0
+            }
         };
 
         let outer_height = content_height
@@ -809,7 +996,13 @@ impl LayoutEngine {
 
         let non_text_children: Vec<usize> = layout_box.children.iter()
             .enumerate()
-            .filter(|(_, c)| !Self::is_text_only(c))
+            .filter(|(_, c)| {
+                if Self::is_text_only(c) {
+                    return false;
+                }
+                let child_position = self.get_position_type(&c.style);
+                child_position != PositionType::Absolute && child_position != PositionType::Fixed
+            })
             .map(|(i, _)| i)
             .collect();
 
