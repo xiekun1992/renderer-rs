@@ -886,7 +886,7 @@ impl LayoutEngine {
 
         if value.ends_with('%') {
             let percent: f32 = value.trim_end_matches('%').parse().unwrap_or(0.0);
-            return percent / 100.0;
+            return -percent;
         }
 
         if value.ends_with("em") {
@@ -1075,13 +1075,20 @@ impl LayoutEngine {
         let position_type = self.get_position_type(&layout_box.style);
         let box_sizing = self.get_box_sizing(&layout_box.style);
         
-        let mut content_width = if layout_box.dimensions.width > 0.0 {
-            if box_sizing == BoxSizing::BorderBox {
+        let mut content_width = if layout_box.dimensions.width != 0.0 {
+            let width = if layout_box.dimensions.width < 0.0 {
+                let percent = -layout_box.dimensions.width;
+                percent / 100.0 * containing_block.width
+            } else {
                 layout_box.dimensions.width
+            };
+            
+            if box_sizing == BoxSizing::BorderBox {
+                width
                     - layout_box.dimensions.padding.horizontal()
                     - layout_box.dimensions.border.horizontal()
             } else {
-                layout_box.dimensions.width
+                width
             }
         } else {
             containing_block.width
@@ -1095,6 +1102,17 @@ impl LayoutEngine {
             + layout_box.dimensions.border.left;
         let start_y = containing_block.y + layout_box.dimensions.margin.top;
         let mut y = start_y + layout_box.dimensions.padding.top + layout_box.dimensions.border.top;
+        
+        let parent_height = if layout_box.dimensions.height != 0.0 {
+            if layout_box.dimensions.height < 0.0 {
+                let percent = -layout_box.dimensions.height;
+                percent / 100.0 * containing_block.height
+            } else {
+                layout_box.dimensions.height
+            }
+        } else {
+            containing_block.height
+        };
         
         let mut left_float_x = content_start_x;
         let mut left_float_max_y = y;
@@ -1188,7 +1206,7 @@ impl LayoutEngine {
                 content_start_x,
                 y,
                 content_width,
-                containing_block.height,
+                parent_height,
             );
 
             self.layout_box(child, &child_containing_block);
@@ -1236,13 +1254,20 @@ impl LayoutEngine {
             }
         }
 
-        let mut content_height = if layout_box.dimensions.height > 0.0 {
-            if box_sizing == BoxSizing::BorderBox {
+        let mut content_height = if layout_box.dimensions.height != 0.0 {
+            let height = if layout_box.dimensions.height < 0.0 {
+                let percent = -layout_box.dimensions.height;
+                percent / 100.0 * containing_block.height
+            } else {
                 layout_box.dimensions.height
+            };
+            
+            if box_sizing == BoxSizing::BorderBox {
+                height
                     - layout_box.dimensions.padding.vertical()
                     - layout_box.dimensions.border.vertical()
             } else {
-                layout_box.dimensions.height
+                height
             }
         } else {
             let children_height = y - start_y;
