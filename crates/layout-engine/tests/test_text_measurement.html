@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Text Measurement Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+            line-height: normal;
+        }
+        
+        body {
+            width: 800px;
+            height: 600px;
+        }
+        
+        #text-container {
+            width: 800px;
+            height: 50px;
+        }
+        
+        #short-text {
+            width: 800px;
+            height: 30px;
+        }
+        
+        #long-text {
+            width: 800px;
+            height: 30px;
+        }
+        
+        #text-with-padding {
+            width: 400px;
+            height: 60px;
+            padding: 10px;
+        }
+        
+        #nested-text {
+            width: 300px;
+            height: 40px;
+        }
+        
+        #nested-text span {
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+        }
+        
+        #font-size-large {
+            width: 800px;
+            height: 50px;
+            font-size: 24px;
+        }
+        
+        #font-size-small {
+            width: 800px;
+            height: 30px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="text-container">Hello World</div>
+    <div id="short-text">Short</div>
+    <div id="long-text">This is a longer text content for testing text measurement</div>
+    <div id="text-with-padding">Padded Text</div>
+    <div id="nested-text">
+        <span>Nested Text Content</span>
+    </div>
+    <div id="font-size-large">Large Font</div>
+    <div id="font-size-small">Small Font</div>
+</body>
+</html>

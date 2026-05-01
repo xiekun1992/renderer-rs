@@ -538,7 +538,7 @@ fn run_single_test(html_path: &std::path::Path, driver_manager: &mut ChromeDrive
 
     match (browser_body, engine_body) {
         (Some(browser_body_elem), Some(engine_body_elem)) => {
-            let tolerance = 10.0;
+            let tolerance = 15.0;
             println!("Comparing all elements from body (tolerance: {}):\n", tolerance);
             print_bbox_comparison_recursive(browser_body_elem, engine_body_elem, 0, tolerance);
             

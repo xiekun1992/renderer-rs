@@ -119,7 +119,7 @@ mod tests {
         let html = r#"<div id="main" class="container"></div>"#;
         let doc = HtmlParser::parse(html);
 
-        fn find_element(node: &Node, tag: &str) -> Option<&crate::dom::ElementData> {
+        fn find_element<'a>(node: &'a Node, tag: &str) -> Option<&'a crate::dom::ElementData> {
             match &node.node_type {
                 NodeType::Element(data) if data.tag_name == tag => Some(data),
                 _ => node.children.iter().find_map(|c| find_element(c, tag)),

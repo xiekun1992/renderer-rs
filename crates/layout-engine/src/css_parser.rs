@@ -167,6 +167,10 @@ impl CssStylesheet {
     fn selector_matches(&self, selector: &str, element: &crate::dom::ElementData) -> bool {
         let selector = selector.trim();
 
+        if selector == "*" {
+            return true;
+        }
+
         if selector.starts_with('#') {
             let id = &selector[1..];
             return element.id().map(|e| e == id).unwrap_or(false);
@@ -227,7 +231,7 @@ impl ComputedStyle {
 
     pub fn merge(&mut self, other: &HashMap<String, String>) {
         for (key, value) in other {
-            self.properties.entry(key.clone()).or_insert_with(|| value.clone());
+            self.properties.insert(key.clone(), value.clone());
         }
     }
 }

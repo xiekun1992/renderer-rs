@@ -337,6 +337,8 @@ impl LayoutEngine {
             NodeType::Element(element) => {
                 let mut style = ComputedStyle::new();
 
+                Self::apply_default_styles(&element.tag_name, &mut style);
+
                 for rule in stylesheet.find_matching_rules(element) {
                     style.merge(&rule.declarations);
                 }
@@ -389,6 +391,20 @@ impl LayoutEngine {
         }
     }
 
+    fn apply_default_styles(tag_name: &str, style: &mut ComputedStyle) {
+        let tag_lower = tag_name.to_lowercase();
+        
+        match tag_lower.as_str() {
+            "span" | "a" | "em" | "strong" | "b" | "i" | "u" | "small" | "big" | "sub" | "sup" => {
+                style.insert("display".to_string(), "inline".to_string());
+            }
+            "div" | "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "ul" | "ol" | "li" | "table" | "form" | "header" | "footer" | "section" | "article" | "nav" | "aside" | "main" => {
+                style.insert("display".to_string(), "block".to_string());
+            }
+            _ => {}
+        }
+    }
+
     fn get_display_type(&self, style: &ComputedStyle) -> DisplayType {
         match style.get("display") {
             Some(value) => match value.as_str() {
@@ -425,15 +441,24 @@ impl LayoutEngine {
     fn parse_border(&self, style: &ComputedStyle) -> EdgeValues {
         let mut edges = self.parse_edge_values(style, "border-width");
         
+        eprintln!("[DEBUG] parse_border: initial edges from border-width: top={}, right={}, bottom={}, left={}", 
+            edges.top, edges.right, edges.bottom, edges.left);
+        
         if let Some(value) = style.get("border") {
+            eprintln!("[DEBUG] parse_border: border value = {}", value);
             let parts: Vec<&str> = value.split_whitespace().collect();
             if !parts.is_empty() {
                 let width = self.parse_length(parts[0]);
+                eprintln!("[DEBUG] parse_border: parsed width from border = {}", width);
                 if edges.top == 0.0 && edges.right == 0.0 && edges.bottom == 0.0 && edges.left == 0.0 {
                     edges = EdgeValues::all(width);
+                    eprintln!("[DEBUG] parse_border: applied border width to all edges");
                 }
             }
         }
+        
+        eprintln!("[DEBUG] parse_border: final edges: top={}, right={}, bottom={}, left={}", 
+            edges.top, edges.right, edges.bottom, edges.left);
         
         edges
     }
@@ -689,6 +714,7 @@ impl LayoutEngine {
 
     fn layout_inline(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
         let font_size = self.get_font_size(&layout_box.style);
+        let line_height_value = self.get_line_height(&layout_box.style, font_size);
         let mut x = containing_block.x;
         let mut y = containing_block.y;
         let mut line_height = 0.0_f32;
@@ -707,16 +733,19 @@ impl LayoutEngine {
             child.content_rect.x = x;
             child.content_rect.y = y;
 
-            line_height = line_height.max(child.content_rect.height).max(font_size * 1.2);
+            line_height = line_height.max(child.content_rect.height).max(line_height_value);
             x += child.content_rect.width;
             max_width = max_width.max(x - containing_block.x);
         }
 
+        let final_width = if max_width > 0.0 { max_width } else { 0.0 };
+        let final_height = if line_height > 0.0 { line_height } else { line_height_value };
+
         layout_box.content_rect = Rect::new(
             containing_block.x,
             containing_block.y,
-            max_width,
-            y + line_height - containing_block.y,
+            final_width,
+            final_height,
         );
     }
 

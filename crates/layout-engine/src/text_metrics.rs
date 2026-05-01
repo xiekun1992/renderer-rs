@@ -6,8 +6,8 @@ static DEFAULT_FONT: Lazy<FontArc> = Lazy::new(|| {
     #[cfg(target_os = "windows")]
     {
         let font_paths = [
-            "C:\\Windows\\Fonts\\segoeui.ttf",
             "C:\\Windows\\Fonts\\arial.ttf",
+            "C:\\Windows\\Fonts\\segoeui.ttf",
             "C:\\Windows\\Fonts\\calibri.ttf",
             "C:\\Windows\\Fonts\\tahoma.ttf",
         ];
@@ -24,9 +24,9 @@ static DEFAULT_FONT: Lazy<FontArc> = Lazy::new(|| {
     #[cfg(target_os = "macos")]
     {
         let font_paths = [
+            "/Library/Fonts/Arial.ttf",
             "/System/Library/Fonts/Helvetica.ttc",
             "/System/Library/Fonts/SFNSDisplay.ttf",
-            "/Library/Fonts/Arial.ttf",
         ];
         
         for path in &font_paths {
@@ -41,8 +41,8 @@ static DEFAULT_FONT: Lazy<FontArc> = Lazy::new(|| {
     #[cfg(target_os = "linux")]
     {
         let font_paths = [
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "/usr/share/fonts/TTF/DejaVuSans.ttf",
         ];
         
