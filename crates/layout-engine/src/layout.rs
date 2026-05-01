@@ -3,6 +3,24 @@ use crate::dom::{ElementData, Node, NodeType};
 use crate::text_metrics::measure_text;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub enum VerticalAlign {
+    Baseline,
+    Top,
+    Middle,
+    Bottom,
+    TextTop,
+    TextBottom,
+    Sub,
+    Super,
+}
+
+impl Default for VerticalAlign {
+    fn default() -> Self {
+        VerticalAlign::Baseline
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DisplayType {
     Block,
     Inline,
@@ -496,8 +514,10 @@ impl LayoutEngine {
         layout_box.content_rect.y = containing_block.y;
         layout_box.content_rect.width = width;
         
-        let content_x = containing_block.x + layout_box.dimensions.padding.left;
-        let content_width = width - layout_box.dimensions.padding.horizontal();
+        let resolved_padding = self.resolve_edge_percentages(layout_box.dimensions.padding, containing_block.width);
+        
+        let content_x = containing_block.x + resolved_padding.left;
+        let content_width = width - resolved_padding.horizontal();
         
         let mut y = containing_block.y;
         let mut total_height = 0.0_f32;
@@ -518,6 +538,8 @@ impl LayoutEngine {
             
             let child_float = self.get_float(&child.style);
             let child_clear = self.get_clear(&child.style);
+            
+            let child_resolved_margin = self.resolve_edge_percentages(child.dimensions.margin, containing_block.width);
             
             match child_clear {
                 ClearType::Left | ClearType::Both => {
@@ -545,7 +567,7 @@ impl LayoutEngine {
             
             let child_containing_block = Rect::new(
                 content_x,
-                y + layout_box.dimensions.padding.top,
+                y + resolved_padding.top,
                 content_width,
                 containing_block.height,
             );
@@ -568,9 +590,9 @@ impl LayoutEngine {
                 }
                 FloatType::None => {
                     y += child.content_rect.height
-                        + child.dimensions.margin.vertical();
+                        + child_resolved_margin.vertical();
                     total_height += child.content_rect.height
-                        + child.dimensions.margin.vertical();
+                        + child_resolved_margin.vertical();
                 }
             }
         }
@@ -579,7 +601,7 @@ impl LayoutEngine {
         let height = if layout_box.dimensions.height > 0.0 {
             layout_box.dimensions.height
         } else {
-            total_height.max(float_height) + layout_box.dimensions.padding.vertical()
+            total_height.max(float_height) + resolved_padding.vertical()
         };
 
         layout_box.content_rect.height = height;
@@ -902,6 +924,24 @@ impl LayoutEngine {
         value.parse().unwrap_or(0.0)
     }
 
+    fn resolve_percentage(&self, value: f32, containing_block_size: f32) -> f32 {
+        if value < 0.0 {
+            let percent = -value;
+            percent / 100.0 * containing_block_size
+        } else {
+            value
+        }
+    }
+
+    fn resolve_edge_percentages(&self, edges: EdgeValues, containing_block_size: f32) -> EdgeValues {
+        EdgeValues::new(
+            self.resolve_percentage(edges.top, containing_block_size),
+            self.resolve_percentage(edges.right, containing_block_size),
+            self.resolve_percentage(edges.bottom, containing_block_size),
+            self.resolve_percentage(edges.left, containing_block_size),
+        )
+    }
+
     fn parse_length_with_containing_block(&self, value: &str, containing_block_size: f32) -> f32 {
         let value = value.trim();
 
@@ -1075,6 +1115,9 @@ impl LayoutEngine {
         let position_type = self.get_position_type(&layout_box.style);
         let box_sizing = self.get_box_sizing(&layout_box.style);
         
+        let resolved_padding = self.resolve_edge_percentages(layout_box.dimensions.padding, containing_block.width);
+        let resolved_margin = self.resolve_edge_percentages(layout_box.dimensions.margin, containing_block.width);
+        
         let mut content_width = if layout_box.dimensions.width != 0.0 {
             let width = if layout_box.dimensions.width < 0.0 {
                 let percent = -layout_box.dimensions.width;
@@ -1085,23 +1128,31 @@ impl LayoutEngine {
             
             if box_sizing == BoxSizing::BorderBox {
                 width
-                    - layout_box.dimensions.padding.horizontal()
+                    - resolved_padding.horizontal()
                     - layout_box.dimensions.border.horizontal()
             } else {
                 width
             }
         } else {
             containing_block.width
-                - layout_box.dimensions.margin.horizontal()
-                - layout_box.dimensions.padding.horizontal()
+                - resolved_margin.horizontal()
+                - resolved_padding.horizontal()
                 - layout_box.dimensions.border.horizontal()
         };
 
-        let content_start_x = containing_block.x + layout_box.dimensions.margin.left
-            + layout_box.dimensions.padding.left
-            + layout_box.dimensions.border.left;
-        let start_y = containing_block.y + layout_box.dimensions.margin.top;
-        let mut y = start_y + layout_box.dimensions.padding.top + layout_box.dimensions.border.top;
+        let margin_left = resolved_margin.left;
+        let margin_top = resolved_margin.top;
+        let margin_right = resolved_margin.right;
+        let margin_bottom = resolved_margin.bottom;
+        
+        let padding_left = resolved_padding.left;
+        let padding_right = resolved_padding.right;
+        let padding_top = resolved_padding.top;
+        let padding_bottom = resolved_padding.bottom;
+
+        let content_start_x = containing_block.x + margin_left + padding_left + layout_box.dimensions.border.left;
+        let start_y = containing_block.y + margin_top;
+        let mut y = start_y + padding_top + layout_box.dimensions.border.top;
         
         let parent_height = if layout_box.dimensions.height != 0.0 {
             if layout_box.dimensions.height < 0.0 {
@@ -1121,8 +1172,20 @@ impl LayoutEngine {
         
         let mut inline_x = content_start_x;
         let mut inline_line_height = 0.0_f32;
+        let mut inline_line_y = y;
+        
+        struct InlineBlockLineInfo {
+            indices: Vec<usize>,
+            line_y: f32,
+            line_height: f32,
+            max_baseline: f32,
+        }
+        
+        let mut inline_lines: Vec<InlineBlockLineInfo> = Vec::new();
+        let mut current_line_indices: Vec<usize> = Vec::new();
+        let mut current_line_max_baseline = 0.0_f32;
 
-        for child in &mut layout_box.children {
+        for (child_idx, child) in layout_box.children.iter_mut().enumerate() {
             if Self::is_text_only(child) {
                 continue;
             }
@@ -1186,19 +1249,50 @@ impl LayoutEngine {
                     0.0
                 };
                 
-                if inline_x + child_width + child.dimensions.margin.horizontal() > content_start_x + content_width && inline_x > content_start_x {
+                let child_padding_top = self.resolve_percentage(child.dimensions.padding.top, containing_block.width);
+                let child_margin_left = self.resolve_percentage(child.dimensions.margin.left, containing_block.width);
+                let child_margin_right = self.resolve_percentage(child.dimensions.margin.right, containing_block.width);
+                let child_margin_top = self.resolve_percentage(child.dimensions.margin.top, containing_block.width);
+                let child_margin_bottom = self.resolve_percentage(child.dimensions.margin.bottom, containing_block.width);
+                let child_margin_h = child_margin_left + child_margin_right;
+                let child_margin_v = child_margin_top + child_margin_bottom;
+                
+                let vertical_align = self.get_vertical_align(&child.style);
+                
+                if inline_x + child_width + child_margin_h > content_start_x + content_width && inline_x > content_start_x {
+                    if !current_line_indices.is_empty() {
+                        inline_lines.push(InlineBlockLineInfo {
+                            indices: current_line_indices.clone(),
+                            line_y: inline_line_y,
+                            line_height: inline_line_height,
+                            max_baseline: current_line_max_baseline,
+                        });
+                        current_line_indices.clear();
+                    }
+                    
                     inline_x = content_start_x;
-                    y += inline_line_height;
+                    inline_line_y += inline_line_height;
+                    y = inline_line_y;
                     inline_line_height = 0.0;
+                    current_line_max_baseline = 0.0;
                 }
                 
-                child.content_rect.x = inline_x + child.dimensions.margin.left;
-                child.content_rect.y = y + child.dimensions.margin.top;
+                current_line_indices.push(child_idx);
+                
+                let baseline = if vertical_align == VerticalAlign::Baseline {
+                    child_padding_top + 16.0
+                } else {
+                    0.0
+                };
+                current_line_max_baseline = current_line_max_baseline.max(baseline);
+                
+                child.content_rect.x = inline_x + child_margin_left;
+                child.content_rect.y = inline_line_y + child_margin_top;
                 child.content_rect.width = child_width;
                 child.content_rect.height = child_height;
                 
-                inline_line_height = inline_line_height.max(child_height + child.dimensions.margin.vertical());
-                inline_x += child_width + child.dimensions.margin.horizontal();
+                inline_line_height = inline_line_height.max(child_height + child_margin_v);
+                inline_x += child_width + child_margin_h;
                 continue;
             }
             
@@ -1254,6 +1348,42 @@ impl LayoutEngine {
             }
         }
 
+        if !current_line_indices.is_empty() {
+            inline_lines.push(InlineBlockLineInfo {
+                indices: current_line_indices,
+                line_y: inline_line_y,
+                line_height: inline_line_height,
+                max_baseline: current_line_max_baseline,
+            });
+        }
+
+        for line_info in &inline_lines {
+            for &idx in &line_info.indices {
+                let child = &mut layout_box.children[idx];
+                let child_display = self.get_display_type(&child.style);
+                if child_display != DisplayType::InlineBlock {
+                    continue;
+                }
+                
+                let vertical_align = self.get_vertical_align(&child.style);
+                if vertical_align != VerticalAlign::Baseline {
+                    continue;
+                }
+                
+                let child_padding_top = self.resolve_percentage(child.dimensions.padding.top, containing_block.width);
+                let child_baseline = child_padding_top + 16.0;
+                let baseline_diff = line_info.max_baseline - child_baseline;
+                
+                child.content_rect.y += baseline_diff;
+            }
+        }
+
+        let inline_block_final_height = if inline_line_height > 0.0 {
+            inline_line_y + inline_line_height - start_y - padding_top - layout_box.dimensions.border.top
+        } else {
+            0.0
+        };
+
         let mut content_height = if layout_box.dimensions.height != 0.0 {
             let height = if layout_box.dimensions.height < 0.0 {
                 let percent = -layout_box.dimensions.height;
@@ -1264,7 +1394,8 @@ impl LayoutEngine {
             
             if box_sizing == BoxSizing::BorderBox {
                 height
-                    - layout_box.dimensions.padding.vertical()
+                    - padding_top
+                    - padding_bottom
                     - layout_box.dimensions.border.vertical()
             } else {
                 height
@@ -1272,7 +1403,8 @@ impl LayoutEngine {
         } else {
             let children_height = y - start_y;
             let float_height = left_float_max_y.max(right_float_max_y) - start_y;
-            let max_height = children_height.max(float_height);
+            let inline_height = inline_block_final_height;
+            let max_height = children_height.max(float_height).max(inline_height);
             if max_height > 0.0 {
                 max_height
             } else {
@@ -1289,13 +1421,15 @@ impl LayoutEngine {
         content_height = constrained_height;
 
         let outer_width = content_width
-            + layout_box.dimensions.padding.horizontal()
+            + padding_left
+            + padding_right
             + layout_box.dimensions.border.horizontal();
         let outer_height = content_height
-            + layout_box.dimensions.padding.vertical()
+            + padding_top
+            + padding_bottom
             + layout_box.dimensions.border.vertical();
 
-        let mut x = containing_block.x;
+        let mut x = containing_block.x + margin_left;
         let mut final_y = start_y;
 
         if position_type == PositionType::Relative {
@@ -2042,6 +2176,23 @@ impl LayoutEngine {
                 _ => Overflow::Visible,
             },
             None => Overflow::Visible,
+        }
+    }
+
+    fn get_vertical_align(&self, style: &ComputedStyle) -> VerticalAlign {
+        match style.get("vertical-align") {
+            Some(value) => match value.as_str() {
+                "baseline" => VerticalAlign::Baseline,
+                "top" => VerticalAlign::Top,
+                "middle" => VerticalAlign::Middle,
+                "bottom" => VerticalAlign::Bottom,
+                "text-top" => VerticalAlign::TextTop,
+                "text-bottom" => VerticalAlign::TextBottom,
+                "sub" => VerticalAlign::Sub,
+                "super" => VerticalAlign::Super,
+                _ => VerticalAlign::Baseline,
+            },
+            None => VerticalAlign::Baseline,
         }
     }
 
