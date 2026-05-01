@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 800px;
+            height: 600px;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: Arial, sans-serif;
+        }
+        
+        #min-width-block {
+            width: 100px;
+            min-width: 200px;
+            height: 50px;
+            background-color: lightblue;
+        }
+        
+        #max-width-block {
+            width: 500px;
+            max-width: 300px;
+            height: 50px;
+            background-color: lightcoral;
+        }
+        
+        #min-max-width-block {
+            width: 100px;
+            min-width: 150px;
+            max-width: 250px;
+            height: 50px;
+            background-color: lightgreen;
+        }
+        
+        #flex-container {
+            display: flex;
+            width: 600px;
+            height: 100px;
+        }
+        
+        #flex-min-width {
+            flex-grow: 1;
+            min-width: 200px;
+            height: 100px;
+            background-color: lightpink;
+        }
+        
+        #flex-max-width {
+            flex-grow: 2;
+            max-width: 150px;
+            height: 100px;
+            background-color: lightsalmon;
+        }
+        
+        #absolute-container {
+            position: relative;
+            width: 400px;
+            height: 200px;
+        }
+        
+        #absolute-min-width {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 50px;
+            min-width: 100px;
+            height: 80px;
+            background-color: lightseagreen;
+        }
+        
+        #absolute-max-width {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            width: 300px;
+            max-width: 150px;
+            height: 80px;
+            background-color: lightskyblue;
+        }
+        
+        #min-height-block {
+            width: 200px;
+            height: 50px;
+            min-height: 100px;
+            background-color: lightsteelblue;
+        }
+        
+        #max-height-block {
+            width: 200px;
+            height: 200px;
+            max-height: 100px;
+            background-color: lightyellow;
+        }
+    </style>
+</head>
+<body>
+    <div id="min-width-block">Min-width: 200px (width: 100px)</div>
+    <div id="max-width-block">Max-width: 300px (width: 500px)</div>
+    <div id="min-max-width-block">Min: 150px, Max: 250px (width: 100px)</div>
+    
+    <div id="flex-container">
+        <div id="flex-min-width">Flex min-width: 200px</div>
+        <div id="flex-max-width">Flex max-width: 150px</div>
+    </div>
+    
+    <div id="absolute-container">
+        <div id="absolute-min-width">Absolute min-width</div>
+        <div id="absolute-max-width">Absolute max-width</div>
+    </div>
+    
+    <div id="min-height-block">Min-height: 100px</div>
+    <div id="max-height-block">Max-height: 100px</div>
+</body>
+</html>

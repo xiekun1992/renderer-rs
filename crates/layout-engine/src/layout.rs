@@ -8,6 +8,7 @@ pub enum DisplayType {
     Inline,
     InlineBlock,
     Flex,
+    Grid,
     None,
 }
 
@@ -23,6 +24,82 @@ pub enum PositionType {
 pub enum BoxSizing {
     ContentBox,
     BorderBox,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Overflow {
+    Visible,
+    Hidden,
+    Scroll,
+    Auto,
+}
+
+impl Default for Overflow {
+    fn default() -> Self {
+        Overflow::Visible
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum FloatType {
+    None,
+    Left,
+    Right,
+}
+
+impl Default for FloatType {
+    fn default() -> Self {
+        FloatType::None
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ClearType {
+    None,
+    Left,
+    Right,
+    Both,
+}
+
+impl Default for ClearType {
+    fn default() -> Self {
+        ClearType::None
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum GridTrackSize {
+    Fixed(f32),
+    Fr(f32),
+    Auto,
+    MinContent,
+    MaxContent,
+}
+
+#[derive(Debug, Clone)]
+pub struct GridTemplate {
+    pub columns: Vec<GridTrackSize>,
+    pub rows: Vec<GridTrackSize>,
+}
+
+impl Default for GridTemplate {
+    fn default() -> Self {
+        GridTemplate {
+            columns: Vec::new(),
+            rows: Vec::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct GridItem {
+    pub child_idx: usize,
+    pub column_start: usize,
+    pub column_end: usize,
+    pub row_start: usize,
+    pub row_end: usize,
+    pub width: f32,
+    pub height: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -87,6 +164,10 @@ impl Default for FlexWrap {
 pub struct Dimensions {
     pub width: f32,
     pub height: f32,
+    pub min_width: Option<f32>,
+    pub max_width: Option<f32>,
+    pub min_height: Option<f32>,
+    pub max_height: Option<f32>,
     pub padding: EdgeValues,
     pub border: EdgeValues,
     pub margin: EdgeValues,
@@ -401,6 +482,10 @@ impl LayoutEngine {
         
         let mut y = containing_block.y;
         let mut total_height = 0.0_f32;
+        let mut left_float_x = content_x;
+        let mut left_float_max_y = y;
+        let mut right_float_x = content_x + content_width;
+        let mut right_float_max_y = y;
 
         for child in &mut layout_box.children {
             if Self::is_text_only(child) {
@@ -412,6 +497,33 @@ impl LayoutEngine {
                 continue;
             }
             
+            let child_float = self.get_float(&child.style);
+            let child_clear = self.get_clear(&child.style);
+            
+            match child_clear {
+                ClearType::Left | ClearType::Both => {
+                    if left_float_max_y > y {
+                        y = left_float_max_y;
+                    }
+                }
+                ClearType::Right => {
+                    if right_float_max_y > y {
+                        y = right_float_max_y;
+                    }
+                }
+                ClearType::None => {}
+            }
+            
+            match child_clear {
+                ClearType::Right | ClearType::Both => {
+                    if right_float_max_y > y {
+                        y = right_float_max_y;
+                    }
+                }
+                ClearType::Left => {}
+                ClearType::None => {}
+            }
+            
             let child_containing_block = Rect::new(
                 content_x,
                 y + layout_box.dimensions.padding.top,
@@ -420,17 +532,35 @@ impl LayoutEngine {
             );
 
             self.layout_box(child, &child_containing_block);
-
-            y += child.content_rect.height
-                + child.dimensions.margin.vertical();
-            total_height += child.content_rect.height
-                + child.dimensions.margin.vertical();
+            
+            match child_float {
+                FloatType::Left => {
+                    child.content_rect.x = left_float_x;
+                    child.content_rect.y = y;
+                    left_float_x = child.content_rect.x + child.content_rect.width;
+                    left_float_max_y = child.content_rect.y + child.content_rect.height;
+                }
+                FloatType::Right => {
+                    let right_x = content_x + content_width - child.content_rect.width;
+                    child.content_rect.x = right_x;
+                    child.content_rect.y = y;
+                    right_float_x = child.content_rect.x;
+                    right_float_max_y = child.content_rect.y + child.content_rect.height;
+                }
+                FloatType::None => {
+                    y += child.content_rect.height
+                        + child.dimensions.margin.vertical();
+                    total_height += child.content_rect.height
+                        + child.dimensions.margin.vertical();
+                }
+            }
         }
 
+        let float_height = left_float_max_y.max(right_float_max_y) - containing_block.y;
         let height = if layout_box.dimensions.height > 0.0 {
             layout_box.dimensions.height
         } else {
-            total_height + layout_box.dimensions.padding.vertical()
+            total_height.max(float_height) + layout_box.dimensions.padding.vertical()
         };
 
         layout_box.content_rect.height = height;
@@ -469,7 +599,7 @@ impl LayoutEngine {
                 let display = self.get_display_type(&style);
 
                 let box_type = match display {
-                    DisplayType::Block | DisplayType::Flex => BoxType::BlockNode(element.clone()),
+                    DisplayType::Block | DisplayType::Flex | DisplayType::Grid => BoxType::BlockNode(element.clone()),
                     DisplayType::Inline | DisplayType::InlineBlock => BoxType::InlineNode(element.clone()),
                     DisplayType::None => {
                         return LayoutBox::new(BoxType::BlockNode(element.clone()), style);
@@ -533,8 +663,8 @@ impl LayoutEngine {
             Some(value) => match value.as_str() {
                 "block" => DisplayType::Block,
                 "inline" => DisplayType::Inline,
-                "inline-block" => DisplayType::InlineBlock,
                 "flex" => DisplayType::Flex,
+                "grid" => DisplayType::Grid,
                 "none" => DisplayType::None,
                 _ => DisplayType::Block,
             },
@@ -551,6 +681,34 @@ impl LayoutEngine {
 
         if let Some(height) = style.get("height") {
             dimensions.height = self.parse_length(height);
+        }
+
+        if let Some(min_width) = style.get("min-width") {
+            let value = self.parse_length(min_width);
+            if value > 0.0 {
+                dimensions.min_width = Some(value);
+            }
+        }
+
+        if let Some(max_width) = style.get("max-width") {
+            let value = self.parse_length(max_width);
+            if value > 0.0 {
+                dimensions.max_width = Some(value);
+            }
+        }
+
+        if let Some(min_height) = style.get("min-height") {
+            let value = self.parse_length(min_height);
+            if value > 0.0 {
+                dimensions.min_height = Some(value);
+            }
+        }
+
+        if let Some(max_height) = style.get("max-height") {
+            let value = self.parse_length(max_height);
+            if value > 0.0 {
+                dimensions.max_height = Some(value);
+            }
         }
 
         dimensions.margin = self.parse_edge_values(style, "margin");
@@ -716,6 +874,34 @@ impl LayoutEngine {
         value.parse().unwrap_or(0.0)
     }
 
+    fn apply_size_constraints(&self, width: f32, height: f32, dimensions: &Dimensions) -> (f32, f32) {
+        let constrained_width = if let Some(min_w) = dimensions.min_width {
+            width.max(min_w)
+        } else {
+            width
+        };
+        
+        let constrained_width = if let Some(max_w) = dimensions.max_width {
+            constrained_width.min(max_w)
+        } else {
+            constrained_width
+        };
+        
+        let constrained_height = if let Some(min_h) = dimensions.min_height {
+            height.max(min_h)
+        } else {
+            height
+        };
+        
+        let constrained_height = if let Some(max_h) = dimensions.max_height {
+            constrained_height.min(max_h)
+        } else {
+            constrained_height
+        };
+        
+        (constrained_width, constrained_height)
+    }
+
     fn layout_box(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
         let position_type = self.get_position_type(&layout_box.style);
         let display = self.get_display_type(&layout_box.style);
@@ -727,6 +913,11 @@ impl LayoutEngine {
         
         if display == DisplayType::Flex {
             self.layout_flex(layout_box, containing_block);
+            return;
+        }
+        
+        if display == DisplayType::Grid {
+            self.layout_grid(layout_box, containing_block);
             return;
         }
 
@@ -746,14 +937,7 @@ impl LayoutEngine {
     fn layout_absolute(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
         let box_sizing = self.get_box_sizing(&layout_box.style);
         
-        let outer_width = if layout_box.dimensions.width > 0.0 {
-            layout_box.dimensions.width
-        } else {
-            containing_block.width
-                - layout_box.dimensions.margin.horizontal()
-        };
-
-        let content_width = if layout_box.dimensions.width > 0.0 {
+        let mut content_width = if layout_box.dimensions.width > 0.0 {
             if box_sizing == BoxSizing::BorderBox {
                 layout_box.dimensions.width
                     - layout_box.dimensions.padding.horizontal()
@@ -762,19 +946,13 @@ impl LayoutEngine {
                 layout_box.dimensions.width
             }
         } else {
-            outer_width
+            containing_block.width
+                - layout_box.dimensions.margin.horizontal()
                 - layout_box.dimensions.padding.horizontal()
                 - layout_box.dimensions.border.horizontal()
         };
 
-        let outer_height = if layout_box.dimensions.height > 0.0 {
-            layout_box.dimensions.height
-        } else {
-            containing_block.height
-                - layout_box.dimensions.margin.vertical()
-        };
-
-        let content_height = if layout_box.dimensions.height > 0.0 {
+        let mut content_height = if layout_box.dimensions.height > 0.0 {
             if box_sizing == BoxSizing::BorderBox {
                 layout_box.dimensions.height
                     - layout_box.dimensions.padding.vertical()
@@ -783,10 +961,26 @@ impl LayoutEngine {
                 layout_box.dimensions.height
             }
         } else {
-            outer_height
+            containing_block.height
+                - layout_box.dimensions.margin.vertical()
                 - layout_box.dimensions.padding.vertical()
                 - layout_box.dimensions.border.vertical()
         };
+
+        let (constrained_width, constrained_height) = self.apply_size_constraints(
+            content_width,
+            content_height,
+            &layout_box.dimensions,
+        );
+        content_width = constrained_width;
+        content_height = constrained_height;
+
+        let outer_width = content_width
+            + layout_box.dimensions.padding.horizontal()
+            + layout_box.dimensions.border.horizontal();
+        let outer_height = content_height
+            + layout_box.dimensions.padding.vertical()
+            + layout_box.dimensions.border.vertical();
 
         let mut x = containing_block.x + layout_box.dimensions.margin.left;
         let mut y = containing_block.y + layout_box.dimensions.margin.top;
@@ -824,7 +1018,7 @@ impl LayoutEngine {
         let position_type = self.get_position_type(&layout_box.style);
         let box_sizing = self.get_box_sizing(&layout_box.style);
         
-        let content_width = if layout_box.dimensions.width > 0.0 {
+        let mut content_width = if layout_box.dimensions.width > 0.0 {
             if box_sizing == BoxSizing::BorderBox {
                 layout_box.dimensions.width
                     - layout_box.dimensions.padding.horizontal()
@@ -839,12 +1033,16 @@ impl LayoutEngine {
                 - layout_box.dimensions.border.horizontal()
         };
 
-        let outer_width = content_width
-            + layout_box.dimensions.padding.horizontal()
-            + layout_box.dimensions.border.horizontal();
-
+        let content_start_x = containing_block.x + layout_box.dimensions.margin.left
+            + layout_box.dimensions.padding.left
+            + layout_box.dimensions.border.left;
         let start_y = containing_block.y + layout_box.dimensions.margin.top;
         let mut y = start_y + layout_box.dimensions.padding.top + layout_box.dimensions.border.top;
+        
+        let mut left_float_x = content_start_x;
+        let mut left_float_max_y = y;
+        let mut right_float_x = content_start_x + content_width;
+        let mut right_float_max_y = y;
 
         for child in &mut layout_box.children {
             if Self::is_text_only(child) {
@@ -856,22 +1054,83 @@ impl LayoutEngine {
                 continue;
             }
             
+            let child_float = self.get_float(&child.style);
+            let child_clear = self.get_clear(&child.style);
+            
+            match child_clear {
+                ClearType::Left | ClearType::Both => {
+                    if left_float_max_y > y {
+                        y = left_float_max_y;
+                    }
+                }
+                ClearType::Right => {
+                    if right_float_max_y > y {
+                        y = right_float_max_y;
+                    }
+                }
+                ClearType::None => {}
+            }
+            
+            match child_clear {
+                ClearType::Right | ClearType::Both => {
+                    if right_float_max_y > y {
+                        y = right_float_max_y;
+                    }
+                }
+                ClearType::Left => {}
+                ClearType::None => {}
+            }
+            
             let child_containing_block = Rect::new(
-                containing_block.x + layout_box.dimensions.margin.left
-                    + layout_box.dimensions.padding.left
-                    + layout_box.dimensions.border.left,
+                content_start_x,
                 y,
                 content_width,
                 containing_block.height,
             );
 
             self.layout_box(child, &child_containing_block);
-
-            y += child.content_rect.height
-                + child.dimensions.margin.vertical();
+            
+            match child_float {
+                FloatType::Left => {
+                    child.content_rect.x = left_float_x;
+                    child.content_rect.y = y;
+                    if left_float_max_y > y && left_float_x > content_start_x {
+                        let available_width = right_float_x - left_float_x;
+                        if child.content_rect.width > available_width {
+                            y = left_float_max_y;
+                            child.content_rect.y = y;
+                            left_float_x = content_start_x;
+                            child.content_rect.x = left_float_x;
+                        }
+                    }
+                    left_float_x = child.content_rect.x + child.content_rect.width;
+                    left_float_max_y = child.content_rect.y + child.content_rect.height;
+                }
+                FloatType::Right => {
+                    let right_x = content_start_x + content_width - child.content_rect.width;
+                    child.content_rect.x = right_x;
+                    child.content_rect.y = y;
+                    if right_float_max_y > y && right_float_x < content_start_x + content_width {
+                        let available_width = right_float_x - left_float_x;
+                        if child.content_rect.width > available_width {
+                            y = right_float_max_y;
+                            child.content_rect.y = y;
+                            right_float_x = content_start_x + content_width;
+                            let right_x = right_float_x - child.content_rect.width;
+                            child.content_rect.x = right_x;
+                        }
+                    }
+                    right_float_x = child.content_rect.x;
+                    right_float_max_y = child.content_rect.y + child.content_rect.height;
+                }
+                FloatType::None => {
+                    y += child.content_rect.height
+                        + child.dimensions.margin.vertical();
+                }
+            }
         }
 
-        let content_height = if layout_box.dimensions.height > 0.0 {
+        let mut content_height = if layout_box.dimensions.height > 0.0 {
             if box_sizing == BoxSizing::BorderBox {
                 layout_box.dimensions.height
                     - layout_box.dimensions.padding.vertical()
@@ -881,13 +1140,26 @@ impl LayoutEngine {
             }
         } else {
             let children_height = y - start_y;
-            if children_height > 0.0 {
-                children_height
+            let float_height = left_float_max_y.max(right_float_max_y) - start_y;
+            let max_height = children_height.max(float_height);
+            if max_height > 0.0 {
+                max_height
             } else {
                 0.0
             }
         };
 
+        let (constrained_width, constrained_height) = self.apply_size_constraints(
+            content_width,
+            content_height,
+            &layout_box.dimensions,
+        );
+        content_width = constrained_width;
+        content_height = constrained_height;
+
+        let outer_width = content_width
+            + layout_box.dimensions.padding.horizontal()
+            + layout_box.dimensions.border.horizontal();
         let outer_height = content_height
             + layout_box.dimensions.padding.vertical()
             + layout_box.dimensions.border.vertical();
@@ -959,11 +1231,15 @@ impl LayoutEngine {
         let justify_content = self.get_justify_content(&layout_box.style);
         let align_items = self.get_align_items(&layout_box.style);
         let box_sizing = self.get_box_sizing(&layout_box.style);
+        let (row_gap, column_gap) = self.get_gap(&layout_box.style);
 
         let is_row = matches!(flex_direction, FlexDirection::Row | FlexDirection::RowReverse);
         let is_reverse = matches!(flex_direction, FlexDirection::RowReverse | FlexDirection::ColumnReverse);
         let is_wrap = matches!(flex_wrap, FlexWrap::Wrap | FlexWrap::WrapReverse);
         let is_wrap_reverse = matches!(flex_wrap, FlexWrap::WrapReverse);
+        
+        let main_gap = if is_row { column_gap } else { row_gap };
+        let cross_gap = if is_row { row_gap } else { column_gap };
 
         let container_width = if layout_box.dimensions.width > 0.0 {
             if box_sizing == BoxSizing::BorderBox {
@@ -1023,7 +1299,8 @@ impl LayoutEngine {
                 } else {
                     child.content_rect.height
                 };
-                (w, h, child.dimensions.margin.horizontal(), child.dimensions.margin.top, child.dimensions.margin.bottom)
+                let (cw, ch) = self.apply_size_constraints(w, h, &child.dimensions);
+                (cw, ch, child.dimensions.margin.horizontal(), child.dimensions.margin.top, child.dimensions.margin.bottom)
             } else {
                 let w = if child.dimensions.width > 0.0 {
                     child.dimensions.width
@@ -1035,8 +1312,9 @@ impl LayoutEngine {
                 } else {
                     child.content_rect.height
                 };
+                let (cw, ch) = self.apply_size_constraints(w, h, &child.dimensions);
                 let mm = child.dimensions.margin.vertical();
-                (h, w, mm, child.dimensions.margin.left, child.dimensions.margin.right)
+                (ch, cw, mm, child.dimensions.margin.left, child.dimensions.margin.right)
             };
             let flex_grow = self.get_flex_grow(&child.style);
             let flex_shrink = self.get_flex_shrink(&child.style);
@@ -1077,13 +1355,14 @@ impl LayoutEngine {
             
             for (i, item) in all_items.iter().enumerate() {
                 let item_total_size = item.main_size + item.main_margin;
-                if !current_line.is_empty() && current_line_size + item_total_size > container_main_size {
+                let gap_to_add = if current_line.is_empty() { 0.0 } else { main_gap };
+                if !current_line.is_empty() && current_line_size + gap_to_add + item_total_size > container_main_size {
                     lines.push(current_line);
                     current_line = Vec::new();
                     current_line_size = 0.0;
                 }
                 current_line.push(i);
-                current_line_size += item_total_size;
+                current_line_size += gap_to_add + item_total_size;
             }
             if !current_line.is_empty() {
                 lines.push(current_line);
@@ -1104,7 +1383,8 @@ impl LayoutEngine {
             max_cross_in_lines.push(max_cross);
         }
 
-        let total_cross_size: f32 = max_cross_in_lines.iter().sum();
+        let total_cross_gap = if lines.len() > 1 { cross_gap * (lines.len() - 1) as f32 } else { 0.0 };
+        let total_cross_size: f32 = max_cross_in_lines.iter().sum::<f32>() + total_cross_gap;
         let cross_free_space = if is_row { container_height } else { container_width } - total_cross_size;
         let mut current_cross_offset = if is_wrap_reverse {
             cross_free_space
@@ -1123,18 +1403,114 @@ impl LayoutEngine {
                 .map(|&i| all_items[i].flex_shrink * all_items[i].base_size)
                 .sum();
             
-            for &i in line {
-                if line_free_space > 0.0 && total_grow > 0.0 {
-                    let extra = (line_free_space * all_items[i].flex_grow) / total_grow;
-                    all_items[i].main_size = all_items[i].base_size + extra;
-                } else if line_free_space < 0.0 && total_shrink > 0.0 {
-                    let shrink_factor = (all_items[i].flex_shrink * all_items[i].base_size) / total_shrink;
-                    let shrink_amount = (-line_free_space) * shrink_factor;
-                    all_items[i].main_size = (all_items[i].base_size - shrink_amount).max(0.0);
+            let line_max_cross = max_cross_in_lines[line_idx];
+            
+            for _ in 0..3 {
+                let line_total_main: f32 = line.iter()
+                    .map(|&i| all_items[i].main_size + all_items[i].main_margin)
+                    .sum();
+                let line_free_space_current = container_main_size - line_total_main;
+                
+                if line_free_space_current.abs() < 0.01 {
+                    break;
+                }
+                
+                if line_free_space_current > 0.0 {
+                    let mut constrained_items = Vec::new();
+                    let mut unconstrained_grow_sum = 0.0_f32;
+                    
+                    for &i in line {
+                        let child = &layout_box.children[all_items[i].child_idx];
+                        let max_size = if is_row {
+                            child.dimensions.max_width
+                        } else {
+                            child.dimensions.max_height
+                        };
+                        
+                        if let Some(max_w) = max_size {
+                            if all_items[i].main_size >= max_w {
+                                constrained_items.push(i);
+                            } else {
+                                unconstrained_grow_sum += all_items[i].flex_grow;
+                            }
+                        } else {
+                            unconstrained_grow_sum += all_items[i].flex_grow;
+                        }
+                    }
+                    
+                    if unconstrained_grow_sum > 0.0 {
+                        for &i in line {
+                            if constrained_items.contains(&i) {
+                                continue;
+                            }
+                            
+                            let child = &layout_box.children[all_items[i].child_idx];
+                            let max_size = if is_row {
+                                child.dimensions.max_width
+                            } else {
+                                child.dimensions.max_height
+                            };
+                            
+                            let extra = (line_free_space_current * all_items[i].flex_grow) / unconstrained_grow_sum;
+                            let new_size = all_items[i].main_size + extra;
+                            
+                            if let Some(max_w) = max_size {
+                                all_items[i].main_size = new_size.min(max_w);
+                            } else {
+                                all_items[i].main_size = new_size;
+                            }
+                        }
+                    }
+                } else if line_free_space_current < 0.0 {
+                    let mut constrained_items = Vec::new();
+                    let mut unconstrained_shrink_sum = 0.0_f32;
+                    
+                    for &i in line {
+                        let child = &layout_box.children[all_items[i].child_idx];
+                        let min_size = if is_row {
+                            child.dimensions.min_width
+                        } else {
+                            child.dimensions.min_height
+                        };
+                        
+                        if let Some(min_w) = min_size {
+                            if all_items[i].main_size <= min_w {
+                                constrained_items.push(i);
+                            } else {
+                                unconstrained_shrink_sum += all_items[i].flex_shrink * all_items[i].base_size;
+                            }
+                        } else {
+                            unconstrained_shrink_sum += all_items[i].flex_shrink * all_items[i].base_size;
+                        }
+                    }
+                    
+                    if unconstrained_shrink_sum > 0.0 {
+                        for &i in line {
+                            if constrained_items.contains(&i) {
+                                continue;
+                            }
+                            
+                            let child = &layout_box.children[all_items[i].child_idx];
+                            let min_size = if is_row {
+                                child.dimensions.min_width
+                            } else {
+                                child.dimensions.min_height
+                            };
+                            
+                            let shrink_factor = (all_items[i].flex_shrink * all_items[i].base_size) / unconstrained_shrink_sum;
+                            let shrink_amount = (-line_free_space_current) * shrink_factor;
+                            let new_size = (all_items[i].main_size - shrink_amount).max(0.0);
+                            
+                            if let Some(min_w) = min_size {
+                                all_items[i].main_size = new_size.max(min_w);
+                            } else {
+                                all_items[i].main_size = new_size;
+                            }
+                        }
+                    }
                 }
             }
             
-            let line_max_cross = max_cross_in_lines[line_idx];
             let line_total_main: f32 = line.iter()
                 .map(|&i| all_items[i].main_size + all_items[i].main_margin)
                 .sum();
@@ -1151,6 +1527,7 @@ impl LayoutEngine {
                 align_items,
                 is_row,
                 is_reverse,
+                main_gap,
             );
 
             for (item_idx, &i) in line.iter().enumerate() {
@@ -1209,9 +1586,9 @@ impl LayoutEngine {
             }
 
             if is_wrap_reverse {
-                current_cross_offset -= line_max_cross;
+                current_cross_offset -= line_max_cross + cross_gap;
             } else {
-                current_cross_offset += line_max_cross;
+                current_cross_offset += line_max_cross + cross_gap;
             }
         }
 
@@ -1239,32 +1616,37 @@ impl LayoutEngine {
         align_items: AlignItems,
         is_row: bool,
         is_reverse: bool,
+        main_gap: f32,
     ) -> (Vec<f32>, f32) {
         let n = items.len();
         let mut main_offsets = Vec::with_capacity(n);
+        
+        let total_gap = if n > 1 { main_gap * (n - 1) as f32 } else { 0.0 };
+        let available_space = free_space - total_gap;
 
         let start_offset = match justify_content {
             JustifyContent::FlexStart => 0.0,
-            JustifyContent::FlexEnd => free_space,
-            JustifyContent::Center => free_space / 2.0,
+            JustifyContent::FlexEnd => available_space,
+            JustifyContent::Center => available_space / 2.0,
             JustifyContent::SpaceBetween if n > 1 => 0.0,
-            JustifyContent::SpaceAround if n > 0 => free_space / (n as f32 * 2.0),
-            JustifyContent::SpaceEvenly if n > 0 => free_space / ((n + 1) as f32),
+            JustifyContent::SpaceAround if n > 0 => available_space / (n as f32 * 2.0),
+            JustifyContent::SpaceEvenly if n > 0 => available_space / ((n + 1) as f32),
             _ => 0.0,
         };
 
         let gap = match justify_content {
-            JustifyContent::SpaceBetween if n > 1 => free_space / ((n - 1) as f32),
-            JustifyContent::SpaceAround if n > 0 => free_space / (n as f32),
-            JustifyContent::SpaceEvenly if n > 0 => free_space / ((n + 1) as f32),
+            JustifyContent::SpaceBetween if n > 1 => available_space / ((n - 1) as f32),
+            JustifyContent::SpaceAround if n > 0 => available_space / (n as f32),
+            JustifyContent::SpaceEvenly if n > 0 => available_space / ((n + 1) as f32),
             _ => 0.0,
         };
 
         let mut current_offset = start_offset;
-        for (_i, item) in items.iter().enumerate() {
+        for (i, item) in items.iter().enumerate() {
             main_offsets.push(current_offset);
             
-            current_offset += item.main_size + item.main_margin + gap;
+            let item_gap = if i < n - 1 { main_gap } else { 0.0 };
+            current_offset += item.main_size + item.main_margin + gap + item_gap;
         }
 
         if is_reverse {
@@ -1325,6 +1707,33 @@ impl LayoutEngine {
         }
     }
 
+    fn get_gap(&self, style: &ComputedStyle) -> (f32, f32) {
+        let row_gap = match style.get("row-gap") {
+            Some(value) => self.parse_length(value),
+            None => 0.0,
+        };
+        let column_gap = match style.get("column-gap") {
+            Some(value) => self.parse_length(value),
+            None => 0.0,
+        };
+        
+        if let Some(value) = style.get("gap") {
+            let parts: Vec<&str> = value.split_whitespace().collect();
+            match parts.len() {
+                1 => {
+                    let v = self.parse_length(parts[0]);
+                    return (v, v);
+                }
+                2 => {
+                    return (self.parse_length(parts[0]), self.parse_length(parts[1]));
+                }
+                _ => {}
+            }
+        }
+        
+        (row_gap, column_gap)
+    }
+
     fn get_justify_content(&self, style: &ComputedStyle) -> JustifyContent {
         match style.get("justify-content") {
             Some(value) => match value.as_str() {
@@ -1352,6 +1761,385 @@ impl LayoutEngine {
             },
             None => AlignItems::Stretch,
         }
+    }
+
+    fn get_overflow(&self, style: &ComputedStyle) -> Overflow {
+        match style.get("overflow") {
+            Some(value) => match value.as_str() {
+                "visible" => Overflow::Visible,
+                "hidden" => Overflow::Hidden,
+                "scroll" => Overflow::Scroll,
+                "auto" => Overflow::Auto,
+                _ => Overflow::Visible,
+            },
+            None => Overflow::Visible,
+        }
+    }
+
+    fn get_float(&self, style: &ComputedStyle) -> FloatType {
+        match style.get("float") {
+            Some(value) => match value.as_str() {
+                "left" => FloatType::Left,
+                "right" => FloatType::Right,
+                "none" => FloatType::None,
+                _ => FloatType::None,
+            },
+            None => FloatType::None,
+        }
+    }
+
+    fn get_clear(&self, style: &ComputedStyle) -> ClearType {
+        match style.get("clear") {
+            Some(value) => match value.as_str() {
+                "left" => ClearType::Left,
+                "right" => ClearType::Right,
+                "both" => ClearType::Both,
+                "none" => ClearType::None,
+                _ => ClearType::None,
+            },
+            None => ClearType::None,
+        }
+    }
+
+    fn get_display(&self, style: &ComputedStyle) -> DisplayType {
+        match style.get("display") {
+            Some(value) => match value.as_str() {
+                "block" => DisplayType::Block,
+                "inline" => DisplayType::Inline,
+                "flex" => DisplayType::Flex,
+                "grid" => DisplayType::Grid,
+                "none" => DisplayType::None,
+                _ => DisplayType::Block,
+            },
+            None => DisplayType::Block,
+        }
+    }
+
+    fn parse_grid_template(&self, value: &str) -> Vec<GridTrackSize> {
+        let mut tracks = Vec::new();
+        for part in value.split_whitespace() {
+            if part.ends_with("fr") {
+                let fr_value: f32 = part.trim_end_matches("fr").parse().unwrap_or(1.0);
+                tracks.push(GridTrackSize::Fr(fr_value));
+            } else if part.ends_with("px") {
+                let px_value: f32 = part.trim_end_matches("px").parse().unwrap_or(0.0);
+                tracks.push(GridTrackSize::Fixed(px_value));
+            } else if part == "auto" {
+                tracks.push(GridTrackSize::Auto);
+            } else if part == "min-content" {
+                tracks.push(GridTrackSize::MinContent);
+            } else if part == "max-content" {
+                tracks.push(GridTrackSize::MaxContent);
+            } else if let Ok(num) = part.parse::<f32>() {
+                tracks.push(GridTrackSize::Fixed(num));
+            }
+        }
+        tracks
+    }
+
+    fn get_grid_template_columns(&self, style: &ComputedStyle) -> Vec<GridTrackSize> {
+        match style.get("grid-template-columns") {
+            Some(value) => self.parse_grid_template(value),
+            None => Vec::new(),
+        }
+    }
+
+    fn get_grid_template_rows(&self, style: &ComputedStyle) -> Vec<GridTrackSize> {
+        match style.get("grid-template-rows") {
+            Some(value) => self.parse_grid_template(value),
+            None => Vec::new(),
+        }
+    }
+
+    fn get_grid_gap(&self, style: &ComputedStyle) -> (f32, f32) {
+        let row_gap = match style.get("grid-row-gap") {
+            Some(value) => self.parse_length(value),
+            None => match style.get("grid-gap") {
+                Some(gap) => {
+                    let parts: Vec<&str> = gap.split_whitespace().collect();
+                    if parts.len() >= 1 {
+                        self.parse_length(parts[0])
+                    } else {
+                        0.0
+                    }
+                }
+                None => 0.0,
+            },
+        };
+
+        let column_gap = match style.get("grid-column-gap") {
+            Some(value) => self.parse_length(value),
+            None => match style.get("grid-gap") {
+                Some(gap) => {
+                    let parts: Vec<&str> = gap.split_whitespace().collect();
+                    if parts.len() >= 2 {
+                        self.parse_length(parts[1])
+                    } else if parts.len() == 1 {
+                        self.parse_length(parts[0])
+                    } else {
+                        0.0
+                    }
+                }
+                None => 0.0,
+            },
+        };
+
+        (row_gap, column_gap)
+    }
+
+    fn get_grid_column(&self, style: &ComputedStyle) -> (usize, usize) {
+        match style.get("grid-column") {
+            Some(value) => {
+                let parts: Vec<&str> = value.split('/').collect();
+                if parts.len() >= 2 {
+                    let start: usize = parts[0].trim().parse().unwrap_or(1);
+                    let end: usize = parts[1].trim().parse().unwrap_or(start + 1);
+                    (start.max(1) - 1, end.max(1) - 1)
+                } else {
+                    (0, 1)
+                }
+            }
+            None => (0, 1),
+        }
+    }
+
+    fn get_grid_row(&self, style: &ComputedStyle) -> (usize, usize) {
+        match style.get("grid-row") {
+            Some(value) => {
+                let parts: Vec<&str> = value.split('/').collect();
+                if parts.len() >= 2 {
+                    let start: usize = parts[0].trim().parse().unwrap_or(1);
+                    let end: usize = parts[1].trim().parse().unwrap_or(start + 1);
+                    (start.max(1) - 1, end.max(1) - 1)
+                } else {
+                    (0, 1)
+                }
+            }
+            None => (0, 1),
+        }
+    }
+
+    fn layout_grid(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
+        let box_sizing = self.get_box_sizing(&layout_box.style);
+        let template_columns = self.get_grid_template_columns(&layout_box.style);
+        let template_rows = self.get_grid_template_rows(&layout_box.style);
+        let (row_gap, column_gap) = self.get_grid_gap(&layout_box.style);
+
+        let mut content_width = if layout_box.dimensions.width > 0.0 {
+            if box_sizing == BoxSizing::BorderBox {
+                layout_box.dimensions.width
+                    - layout_box.dimensions.padding.horizontal()
+                    - layout_box.dimensions.border.horizontal()
+            } else {
+                layout_box.dimensions.width
+            }
+        } else {
+            containing_block.width
+                - layout_box.dimensions.margin.horizontal()
+                - layout_box.dimensions.padding.horizontal()
+                - layout_box.dimensions.border.horizontal()
+        };
+
+        let content_start_x = containing_block.x + layout_box.dimensions.margin.left
+            + layout_box.dimensions.padding.left
+            + layout_box.dimensions.border.left;
+        let content_start_y = containing_block.y + layout_box.dimensions.margin.top
+            + layout_box.dimensions.padding.top
+            + layout_box.dimensions.border.top;
+
+        let num_columns = if template_columns.is_empty() { 1 } else { template_columns.len() };
+        let num_rows = template_rows.len().max(1);
+
+        let mut column_widths = vec![0.0_f32; num_columns];
+        let mut row_heights = vec![0.0_f32; num_rows];
+
+        let total_fr_columns: f32 = template_columns.iter()
+            .filter_map(|t| if let GridTrackSize::Fr(v) = t { Some(*v) } else { None })
+            .sum();
+
+        let total_fixed_width: f32 = template_columns.iter()
+            .filter_map(|t| if let GridTrackSize::Fixed(v) = t { Some(*v) } else { None })
+            .sum();
+
+        let total_column_gap = if num_columns > 1 { column_gap * (num_columns - 1) as f32 } else { 0.0 };
+        let available_for_fr = (content_width - total_fixed_width - total_column_gap).max(0.0);
+
+        for (i, track) in template_columns.iter().enumerate() {
+            column_widths[i] = match track {
+                GridTrackSize::Fixed(v) => *v,
+                GridTrackSize::Fr(v) => {
+                    if total_fr_columns > 0.0 {
+                        (available_for_fr * v / total_fr_columns).max(0.0)
+                    } else {
+                        0.0
+                    }
+                }
+                GridTrackSize::Auto => 0.0,
+                GridTrackSize::MinContent | GridTrackSize::MaxContent => 0.0,
+            };
+        }
+
+        if template_columns.is_empty() {
+            column_widths[0] = content_width;
+        }
+
+        for (i, track) in template_rows.iter().enumerate() {
+            row_heights[i] = match track {
+                GridTrackSize::Fixed(v) => *v,
+                GridTrackSize::Fr(_) => 0.0,
+                GridTrackSize::Auto => 0.0,
+                GridTrackSize::MinContent | GridTrackSize::MaxContent => 0.0,
+            };
+        }
+
+        if template_rows.is_empty() && layout_box.dimensions.height > 0.0 {
+            if box_sizing == BoxSizing::BorderBox {
+                row_heights[0] = layout_box.dimensions.height
+                    - layout_box.dimensions.padding.vertical()
+                    - layout_box.dimensions.border.vertical();
+            } else {
+                row_heights[0] = layout_box.dimensions.height;
+            }
+        }
+
+        let mut grid_items: Vec<GridItem> = Vec::new();
+        let non_text_children: Vec<usize> = layout_box.children.iter()
+            .enumerate()
+            .filter(|(_, child)| !Self::is_text_only(child))
+            .map(|(i, _)| i)
+            .collect();
+
+        let mut current_col = 0;
+        let mut current_row = 0;
+
+        for (idx, &child_idx) in non_text_children.iter().enumerate() {
+            let child = &layout_box.children[child_idx];
+            let (col_start, col_end) = self.get_grid_column(&child.style);
+            let (row_start, row_end) = self.get_grid_row(&child.style);
+
+            let (final_col_start, final_col_end, final_row_start, final_row_end) = 
+                if col_start == 0 && col_end == 1 && row_start == 0 && row_end == 1 {
+                    let start = current_col;
+                    let end = (start + 1).min(num_columns);
+                    let row = current_row;
+                    current_col = end;
+                    if current_col >= num_columns {
+                        current_col = 0;
+                        current_row += 1;
+                    }
+                    (start, end, row, row + 1)
+                } else {
+                    let cs = col_start.min(num_columns - 1);
+                    let ce = col_end.min(num_columns);
+                    let rs = row_start.min(num_rows - 1);
+                    let re = row_end.min(num_rows);
+                    (cs, ce.max(cs + 1), rs, re.max(rs + 1))
+                };
+
+            let width = if final_col_end > final_col_start {
+                column_widths[final_col_start..final_col_end].iter().sum::<f32>()
+                    + column_gap * (final_col_end - final_col_start - 1) as f32
+            } else {
+                column_widths[final_col_start]
+            };
+
+            grid_items.push(GridItem {
+                child_idx,
+                column_start: final_col_start,
+                column_end: final_col_end,
+                row_start: final_row_start,
+                row_end: final_row_end,
+                width,
+                height: 0.0,
+            });
+        }
+
+        for grid_item in &mut grid_items {
+            let child_idx = grid_item.child_idx;
+            let child = &mut layout_box.children[child_idx];
+
+            let child_containing_block = Rect::new(
+                content_start_x,
+                content_start_y,
+                grid_item.width,
+                containing_block.height,
+            );
+
+            self.layout_box(child, &child_containing_block);
+            grid_item.height = child.content_rect.height;
+
+            let row = grid_item.row_start;
+            if row < row_heights.len() {
+                row_heights[row] = row_heights[row].max(grid_item.height);
+            }
+        }
+
+        let max_row = grid_items.iter().map(|item| item.row_end).max().unwrap_or(1);
+        if row_heights.len() < max_row {
+            row_heights.resize(max_row, 0.0);
+        }
+
+        let total_row_gap = if num_rows > 1 { row_gap * (num_rows - 1) as f32 } else { 0.0 };
+        let total_row_height: f32 = row_heights.iter().sum::<f32>() + total_row_gap;
+
+        for grid_item in &grid_items {
+            let child_idx = grid_item.child_idx;
+            let child = &mut layout_box.children[child_idx];
+
+            let mut x = content_start_x;
+            for i in 0..grid_item.column_start {
+                x += column_widths[i] + column_gap;
+            }
+
+            let mut y = content_start_y;
+            for i in 0..grid_item.row_start {
+                y += row_heights[i] + row_gap;
+            }
+
+            let row_height: f32 = row_heights[grid_item.row_start..grid_item.row_end]
+                .iter()
+                .sum::<f32>()
+                + row_gap * (grid_item.row_end - grid_item.row_start - 1) as f32;
+
+            child.content_rect.x = x;
+            child.content_rect.y = y;
+            child.content_rect.width = grid_item.width;
+            child.content_rect.height = row_height;
+        }
+
+        let mut content_height = if layout_box.dimensions.height > 0.0 {
+            if box_sizing == BoxSizing::BorderBox {
+                layout_box.dimensions.height
+                    - layout_box.dimensions.padding.vertical()
+                    - layout_box.dimensions.border.vertical()
+            } else {
+                layout_box.dimensions.height
+            }
+        } else {
+            total_row_height
+        };
+
+        let (constrained_width, constrained_height) = self.apply_size_constraints(
+            content_width,
+            content_height,
+            &layout_box.dimensions,
+        );
+        content_width = constrained_width;
+        content_height = constrained_height;
+
+        let outer_width = content_width
+            + layout_box.dimensions.padding.horizontal()
+            + layout_box.dimensions.border.horizontal();
+        let outer_height = content_height
+            + layout_box.dimensions.padding.vertical()
+            + layout_box.dimensions.border.vertical();
+
+        layout_box.content_rect = Rect::new(
+            containing_block.x + layout_box.dimensions.margin.left,
+            containing_block.y + layout_box.dimensions.margin.top,
+            outer_width,
+            outer_height,
+        );
     }
 
     fn layout_anonymous(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {

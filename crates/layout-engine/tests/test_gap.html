@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Gap Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+        }
+        
+        body {
+            width: 800px;
+            height: 600px;
+        }
+        
+        #gap-row {
+            display: flex;
+            gap: 20px;
+            width: 600px;
+            height: 100px;
+        }
+        
+        #gap-row-item1 {
+            width: 100px;
+            height: 100px;
+        }
+        
+        #gap-row-item2 {
+            width: 100px;
+            height: 100px;
+        }
+        
+        #gap-row-item3 {
+            width: 100px;
+            height: 100px;
+        }
+        
+        #gap-column {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 200px;
+            height: 300px;
+        }
+        
+        #gap-col-item1 {
+            width: 200px;
+            height: 50px;
+        }
+        
+        #gap-col-item2 {
+            width: 200px;
+            height: 50px;
+        }
+        
+        #gap-col-item3 {
+            width: 200px;
+            height: 50px;
+        }
+        
+        #gap-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 20px;
+            width: 400px;
+            height: 200px;
+        }
+        
+        #gap-wrap-item1 {
+            width: 100px;
+            height: 80px;
+        }
+        
+        #gap-wrap-item2 {
+            width: 100px;
+            height: 80px;
+        }
+        
+        #gap-wrap-item3 {
+            width: 100px;
+            height: 80px;
+        }
+        
+        #gap-wrap-item4 {
+            width: 100px;
+            height: 80px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gap-row">
+        <div id="gap-row-item1">Item 1</div>
+        <div id="gap-row-item2">Item 2</div>
+        <div id="gap-row-item3">Item 3</div>
+    </div>
+    <div id="gap-column">
+        <div id="gap-col-item1">Col 1</div>
+        <div id="gap-col-item2">Col 2</div>
+        <div id="gap-col-item3">Col 3</div>
+    </div>
+    <div id="gap-wrap">
+        <div id="gap-wrap-item1">Wrap 1</div>
+        <div id="gap-wrap-item2">Wrap 2</div>
+        <div id="gap-wrap-item3">Wrap 3</div>
+        <div id="gap-wrap-item4">Wrap 4</div>
+    </div>
+</body>
+</html>

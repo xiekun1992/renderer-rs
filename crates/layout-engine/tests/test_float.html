@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 800px;
+            height: 600px;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: Arial, sans-serif;
+        }
+        
+        #float-left {
+            float: left;
+            width: 200px;
+            height: 150px;
+            background-color: lightblue;
+        }
+        
+        #float-right {
+            float: right;
+            width: 200px;
+            height: 150px;
+            background-color: lightcoral;
+        }
+        
+        #normal-content {
+            width: 400px;
+            height: 100px;
+            background-color: lightgreen;
+        }
+        
+        #clear-both {
+            clear: both;
+            width: 600px;
+            height: 80px;
+            background-color: lightyellow;
+        }
+        
+        #float-container {
+            width: 600px;
+            height: 300px;
+            background-color: lightsalmon;
+        }
+        
+        #float-left-1 {
+            float: left;
+            width: 150px;
+            height: 100px;
+            background-color: lightpink;
+        }
+        
+        #float-left-2 {
+            float: left;
+            width: 150px;
+            height: 100px;
+            background-color: lightseagreen;
+        }
+        
+        #clear-left {
+            clear: left;
+            width: 400px;
+            height: 80px;
+            background-color: lightskyblue;
+        }
+    </style>
+</head>
+<body>
+    <div id="float-left">Float left</div>
+    <div id="float-right">Float right</div>
+    <div id="normal-content">Normal content</div>
+    <div id="clear-both">Clear both</div>
+    
+    <div id="float-container">
+        <div id="float-left-1">Float left 1</div>
+        <div id="float-left-2">Float left 2</div>
+        <div id="clear-left">Clear left</div>
+    </div>
+</body>
+</html>
