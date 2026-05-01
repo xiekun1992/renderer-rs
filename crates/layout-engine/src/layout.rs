@@ -682,6 +682,7 @@ impl LayoutEngine {
             Some(value) => match value.as_str() {
                 "block" => DisplayType::Block,
                 "inline" => DisplayType::Inline,
+                "inline-block" => DisplayType::InlineBlock,
                 "flex" => DisplayType::Flex,
                 "grid" => DisplayType::Grid,
                 "none" => DisplayType::None,
@@ -1070,6 +1071,9 @@ impl LayoutEngine {
         let mut left_float_max_y = y;
         let mut right_float_x = content_start_x + content_width;
         let mut right_float_max_y = y;
+        
+        let mut inline_x = content_start_x;
+        let mut inline_line_height = 0.0_f32;
 
         for child in &mut layout_box.children {
             if Self::is_text_only(child) {
@@ -1083,6 +1087,7 @@ impl LayoutEngine {
             
             let child_float = self.get_float(&child.style);
             let child_clear = self.get_clear(&child.style);
+            let child_display = self.get_display_type(&child.style);
             
             match child_clear {
                 ClearType::Left | ClearType::Both => {
@@ -1106,6 +1111,48 @@ impl LayoutEngine {
                 }
                 ClearType::Left => {}
                 ClearType::None => {}
+            }
+            
+            if child_display == DisplayType::InlineBlock && child_float == FloatType::None {
+                let box_sizing = self.get_box_sizing(&child.style);
+                let child_width = if child.dimensions.width > 0.0 {
+                    if box_sizing == BoxSizing::BorderBox {
+                        child.dimensions.width
+                    } else {
+                        child.dimensions.width
+                            + child.dimensions.padding.horizontal()
+                            + child.dimensions.border.horizontal()
+                    }
+                } else {
+                    0.0
+                };
+                
+                let child_height = if child.dimensions.height > 0.0 {
+                    if box_sizing == BoxSizing::BorderBox {
+                        child.dimensions.height
+                    } else {
+                        child.dimensions.height
+                            + child.dimensions.padding.vertical()
+                            + child.dimensions.border.vertical()
+                    }
+                } else {
+                    0.0
+                };
+                
+                if inline_x + child_width + child.dimensions.margin.horizontal() > content_start_x + content_width && inline_x > content_start_x {
+                    inline_x = content_start_x;
+                    y += inline_line_height;
+                    inline_line_height = 0.0;
+                }
+                
+                child.content_rect.x = inline_x + child.dimensions.margin.left;
+                child.content_rect.y = y + child.dimensions.margin.top;
+                child.content_rect.width = child_width;
+                child.content_rect.height = child_height;
+                
+                inline_line_height = inline_line_height.max(child_height + child.dimensions.margin.vertical());
+                inline_x += child_width + child.dimensions.margin.horizontal();
+                continue;
             }
             
             let child_containing_block = Rect::new(
@@ -1151,8 +1198,11 @@ impl LayoutEngine {
                     right_float_max_y = child.content_rect.y + child.content_rect.height;
                 }
                 FloatType::None => {
-                    y += child.content_rect.height
-                        + child.dimensions.margin.vertical();
+                    let child_display = self.get_display_type(&child.style);
+                    if child_display != DisplayType::InlineBlock {
+                        y += child.content_rect.height
+                            + child.dimensions.margin.vertical();
+                    }
                 }
             }
         }
@@ -1224,21 +1274,65 @@ impl LayoutEngine {
         let mut max_width = 0.0_f32;
 
         for child in &mut layout_box.children {
-            let child_containing_block = Rect::new(x, y, containing_block.width, containing_block.height);
-            self.layout_box(child, &child_containing_block);
+            let child_display = self.get_display_type(&child.style);
+            
+            if child_display == DisplayType::InlineBlock {
+                let box_sizing = self.get_box_sizing(&child.style);
+                let child_width = if child.dimensions.width > 0.0 {
+                    if box_sizing == BoxSizing::BorderBox {
+                        child.dimensions.width
+                    } else {
+                        child.dimensions.width
+                            + child.dimensions.padding.horizontal()
+                            + child.dimensions.border.horizontal()
+                    }
+                } else {
+                    0.0
+                };
+                
+                let child_height = if child.dimensions.height > 0.0 {
+                    if box_sizing == BoxSizing::BorderBox {
+                        child.dimensions.height
+                    } else {
+                        child.dimensions.height
+                            + child.dimensions.padding.vertical()
+                            + child.dimensions.border.vertical()
+                    }
+                } else {
+                    line_height_value
+                };
+                
+                if x + child_width > containing_block.x + containing_block.width && x > containing_block.x {
+                    x = containing_block.x;
+                    y += line_height;
+                    line_height = 0.0;
+                }
+                
+                child.content_rect.x = x;
+                child.content_rect.y = y;
+                child.content_rect.width = child_width;
+                child.content_rect.height = child_height;
+                
+                line_height = line_height.max(child_height);
+                x += child_width + child.dimensions.margin.horizontal();
+                max_width = max_width.max(x - containing_block.x);
+            } else {
+                let child_containing_block = Rect::new(x, y, containing_block.width, containing_block.height);
+                self.layout_box(child, &child_containing_block);
 
-            if x + child.content_rect.width > containing_block.x + containing_block.width {
-                x = containing_block.x;
-                y += line_height;
-                line_height = 0.0;
+                if x + child.content_rect.width > containing_block.x + containing_block.width {
+                    x = containing_block.x;
+                    y += line_height;
+                    line_height = 0.0;
+                }
+
+                child.content_rect.x = x;
+                child.content_rect.y = y;
+
+                line_height = line_height.max(child.content_rect.height).max(line_height_value);
+                x += child.content_rect.width;
+                max_width = max_width.max(x - containing_block.x);
             }
-
-            child.content_rect.x = x;
-            child.content_rect.y = y;
-
-            line_height = line_height.max(child.content_rect.height).max(line_height_value);
-            x += child.content_rect.width;
-            max_width = max_width.max(x - containing_block.x);
         }
 
         let final_width = if max_width > 0.0 { max_width } else { 0.0 };
@@ -1642,11 +1736,11 @@ impl LayoutEngine {
                     }
                 }
                 
-                if matches!(align_items, AlignItems::Stretch) {
-                    if is_row && child.content_rect.height == 0.0 {
-                        child.content_rect.height = line_max_cross;
-                    } else if !is_row && child.content_rect.width == 0.0 {
-                        child.content_rect.width = line_max_cross;
+                if matches!(item_align, AlignItems::Stretch) {
+                    if is_row && child.dimensions.height == 0.0 {
+                        child.content_rect.height = container_cross_size - child.dimensions.margin.vertical();
+                    } else if !is_row && child.dimensions.width == 0.0 {
+                        child.content_rect.width = container_cross_size - child.dimensions.margin.horizontal();
                     }
                 }
             }
