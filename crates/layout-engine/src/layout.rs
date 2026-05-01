@@ -498,7 +498,10 @@ impl LayoutEngine {
             }
             
             self.layout_positioned_elements(&mut layout_root, &containing_block);
-            return layout_root;
+            
+            if let Some(body) = Self::find_body_layout(&mut layout_root) {
+                return body.clone();
+            }
         }
         
         let body_box = Self::find_body_layout(&mut layout_root);
@@ -507,6 +510,11 @@ impl LayoutEngine {
         }
         
         self.layout_positioned_elements(&mut layout_root, &containing_block);
+        
+        if let Some(body) = Self::find_body_layout(&mut layout_root) {
+            return body.clone();
+        }
+        
         layout_root
     }
     

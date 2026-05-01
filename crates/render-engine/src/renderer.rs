@@ -77,17 +77,6 @@ impl LayoutRenderer {
                     rect.height,
                     color,
                 );
-            } else {
-                let debug_color = self.get_debug_color(depth);
-                self.quad_renderer.draw_rect_with_border(
-                    rect.x,
-                    rect.y,
-                    rect.width,
-                    rect.height,
-                    [debug_color[0], debug_color[1], debug_color[2], 0.1],
-                    Some([debug_color[0], debug_color[1], debug_color[2], 0.5]),
-                    1.0,
-                );
             }
 
             if let Some(color) = border_color {

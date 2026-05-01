@@ -3,73 +3,9 @@ use layout_engine::{HtmlParser, LayoutEngine, CssStylesheet};
 use layout_engine::layout::{LayoutBox, BoxType};
 use render_engine::{GlWindow, LayoutRenderer};
 use std::time::Duration;
+use std::fs;
 
-const HTML_EXAMPLE: &str = r#"
-<!DOCTYPE html>
-<html>
-<head>
-    <style>
-        body {
-            margin: 0;
-            padding: 20px;
-        }
-        .header {
-            width: 100%;
-            height: 60px;
-            background-color: #2196F3;
-            margin-bottom: 10px;
-        }
-        .sidebar {
-            width: 200px;
-            height: 400px;
-            background-color: #4CAF50;
-            float: left;
-            margin-right: 10px;
-        }
-        .content {
-            height: 400px;
-            background-color: #FF9800;
-            overflow: hidden;
-        }
-        .footer {
-            width: 100%;
-            height: 40px;
-            background-color: #9C27B0;
-            margin-top: 10px;
-        }
-        .box {
-            width: 100px;
-            height: 100px;
-            background-color: #E91E63;
-            margin: 10px;
-        }
-        .flex-container {
-            display: flex;
-            background-color: #00BCD4;
-            padding: 10px;
-        }
-        .flex-item {
-            width: 80px;
-            height: 80px;
-            background-color: #FF5722;
-            margin: 5px;
-        }
-    </style>
-</head>
-<body>
-    <div class="header"></div>
-    <div class="sidebar"></div>
-    <div class="content">
-        <div class="flex-container">
-            <div class="flex-item"></div>
-            <div class="flex-item"></div>
-            <div class="flex-item"></div>
-        </div>
-    </div>
-    <div class="footer"></div>
-</body>
-</html>
-"#;
+const HTML_FILE_PATH: &str = r"c:\Users\x\Documents\trae_projects\font-rs\crates\layout-engine\tests\test_render_layout.html";
 
 fn extract_css(html: &str) -> String {
     let mut css = String::new();
@@ -124,11 +60,15 @@ fn main() {
     println!("Renderer created successfully!");
 
     println!("Parsing HTML...");
-    let document = HtmlParser::parse(HTML_EXAMPLE);
+    let html = fs::read_to_string(HTML_FILE_PATH)
+        .unwrap_or_else(|_| panic!("Failed to read HTML file: {}", HTML_FILE_PATH));
+    println!("HTML file loaded: {} bytes", html.len());
+    
+    let document = HtmlParser::parse(&html);
     println!("HTML parsed successfully!");
 
     println!("Extracting CSS...");
-    let css = extract_css(HTML_EXAMPLE);
+    let css = extract_css(&html);
     println!("CSS extracted: {} rules", css.lines().filter(|l| l.contains('{')).count());
 
     println!("Parsing CSS...");

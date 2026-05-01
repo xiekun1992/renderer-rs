@@ -557,18 +557,17 @@ fn run_single_test(html_path: &std::path::Path, driver_manager: &mut ChromeDrive
     println!("\n--- Step 3: Comparing Layouts ---\n");
 
     let browser_body = find_body_element(&browser_layout);
-    let engine_body = find_body_element(&engine_layout);
 
-    match (browser_body, engine_body) {
-        (Some(browser_body_elem), Some(engine_body_elem)) => {
+    match browser_body {
+        Some(browser_body_elem) => {
             let tolerance = 15.0;
             println!("Comparing all elements from body (tolerance: {}):\n", tolerance);
-            print_bbox_comparison_recursive(browser_body_elem, engine_body_elem, 0, tolerance);
+            print_bbox_comparison_recursive(browser_body_elem, &engine_layout, 0, tolerance);
             
-            compare_all_descendants(browser_body_elem, engine_body_elem, tolerance, "")
+            compare_all_descendants(browser_body_elem, &engine_layout, tolerance, "")
         }
-        _ => {
-            Err("Could not find body element in one or both layouts".to_string())
+        None => {
+            Err("Could not find body element in browser layout".to_string())
         }
     }
 }
