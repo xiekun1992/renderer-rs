@@ -148,6 +148,22 @@ impl Default for AlignItems {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AlignContent {
+    FlexStart,
+    FlexEnd,
+    Center,
+    SpaceBetween,
+    SpaceAround,
+    Stretch,
+}
+
+impl Default for AlignContent {
+    fn default() -> Self {
+        AlignContent::Stretch
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum FlexWrap {
     Nowrap,
     Wrap,
@@ -172,6 +188,7 @@ pub struct Dimensions {
     pub border: EdgeValues,
     pub margin: EdgeValues,
     pub position: Position,
+    pub z_index: Option<i32>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -219,6 +236,8 @@ pub struct FlexItem {
     pub flex_grow: f32,
     pub flex_shrink: f32,
     pub base_size: f32,
+    pub order: i32,
+    pub align_self: Option<AlignItems>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -715,6 +734,14 @@ impl LayoutEngine {
         dimensions.padding = self.parse_edge_values(style, "padding");
         dimensions.border = self.parse_border(style);
         dimensions.position = self.parse_position(style);
+
+        if let Some(z_index) = style.get("z-index") {
+            if z_index.trim() != "auto" {
+                if let Ok(value) = z_index.trim().parse::<i32>() {
+                    dimensions.z_index = Some(value);
+                }
+            }
+        }
 
         dimensions
     }
@@ -1230,6 +1257,7 @@ impl LayoutEngine {
         let flex_wrap = self.get_flex_wrap(&layout_box.style);
         let justify_content = self.get_justify_content(&layout_box.style);
         let align_items = self.get_align_items(&layout_box.style);
+        let align_content = self.get_align_content(&layout_box.style);
         let box_sizing = self.get_box_sizing(&layout_box.style);
         let (row_gap, column_gap) = self.get_gap(&layout_box.style);
 
@@ -1289,7 +1317,10 @@ impl LayoutEngine {
         for &i in &non_text_children {
             let child = &layout_box.children[i];
             let (main_size, cross_size, main_margin, cross_margin_before, cross_margin_after) = if is_row {
-                let w = if child.dimensions.width > 0.0 {
+                let flex_basis = self.get_flex_basis(&child.style, is_row);
+                let w = if let Some(fb) = flex_basis {
+                    fb
+                } else if child.dimensions.width > 0.0 {
                     child.dimensions.width
                 } else {
                     child.content_rect.width
@@ -1302,12 +1333,15 @@ impl LayoutEngine {
                 let (cw, ch) = self.apply_size_constraints(w, h, &child.dimensions);
                 (cw, ch, child.dimensions.margin.horizontal(), child.dimensions.margin.top, child.dimensions.margin.bottom)
             } else {
+                let flex_basis = self.get_flex_basis(&child.style, is_row);
                 let w = if child.dimensions.width > 0.0 {
                     child.dimensions.width
                 } else {
                     child.content_rect.width
                 };
-                let h = if child.dimensions.height > 0.0 {
+                let h = if let Some(fb) = flex_basis {
+                    fb
+                } else if child.dimensions.height > 0.0 {
                     child.dimensions.height
                 } else {
                     child.content_rect.height
@@ -1318,6 +1352,8 @@ impl LayoutEngine {
             };
             let flex_grow = self.get_flex_grow(&child.style);
             let flex_shrink = self.get_flex_shrink(&child.style);
+            let order = self.get_order(&child.style);
+            let align_self = self.get_align_self(&child.style);
             let base_size = main_size;
             all_items.push(FlexItem {
                 child_idx: i,
@@ -1329,8 +1365,12 @@ impl LayoutEngine {
                 flex_grow,
                 flex_shrink,
                 base_size,
+                order,
+                align_self,
             });
         }
+
+        all_items.sort_by_key(|item| item.order);
 
         if all_items.is_empty() {
             let outer_width = container_width
@@ -1386,10 +1426,28 @@ impl LayoutEngine {
         let total_cross_gap = if lines.len() > 1 { cross_gap * (lines.len() - 1) as f32 } else { 0.0 };
         let total_cross_size: f32 = max_cross_in_lines.iter().sum::<f32>() + total_cross_gap;
         let cross_free_space = if is_row { container_height } else { container_width } - total_cross_size;
+        
+        let num_lines = lines.len();
+        let initial_offset = match align_content {
+            AlignContent::FlexStart => 0.0,
+            AlignContent::FlexEnd => cross_free_space,
+            AlignContent::Center => cross_free_space / 2.0,
+            AlignContent::SpaceBetween if num_lines > 1 => 0.0,
+            AlignContent::SpaceAround if num_lines > 0 => cross_free_space / (num_lines as f32 * 2.0),
+            AlignContent::Stretch => 0.0,
+            _ => 0.0,
+        };
+        
+        let line_gap = match align_content {
+            AlignContent::SpaceBetween if num_lines > 1 => cross_free_space / ((num_lines - 1) as f32),
+            AlignContent::SpaceAround if num_lines > 0 => cross_free_space / (num_lines as f32),
+            _ => 0.0,
+        };
+        
         let mut current_cross_offset = if is_wrap_reverse {
-            cross_free_space
+            cross_free_space - initial_offset
         } else {
-            0.0
+            initial_offset
         };
 
         for (line_idx, line) in lines.iter().enumerate() {
@@ -1534,13 +1592,21 @@ impl LayoutEngine {
                 let item = &all_items[i];
                 let child = &mut layout_box.children[item.child_idx];
                 
+                let item_align = item.align_self.unwrap_or(align_items);
+                let cross_offset_for_item = match item_align {
+                    AlignItems::FlexStart => 0.0,
+                    AlignItems::FlexEnd => container_cross_size - item.cross_size,
+                    AlignItems::Center => (container_cross_size - item.cross_size) / 2.0,
+                    AlignItems::Stretch | AlignItems::Baseline => 0.0,
+                };
+                
                 let child_x = if is_row {
                     content_start_x + main_offsets[item_idx] + child.dimensions.margin.left
                 } else {
-                    content_start_x + current_cross_offset + cross_offset_in_line + item.cross_margin_before
+                    content_start_x + current_cross_offset + cross_offset_for_item + item.cross_margin_before
                 };
                 let child_y = if is_row {
-                    content_start_y + current_cross_offset + cross_offset_in_line + item.cross_margin_before
+                    content_start_y + current_cross_offset + cross_offset_for_item + item.cross_margin_before
                 } else {
                     content_start_y + main_offsets[item_idx] + child.dimensions.margin.top
                 };
@@ -1586,9 +1652,9 @@ impl LayoutEngine {
             }
 
             if is_wrap_reverse {
-                current_cross_offset -= line_max_cross + cross_gap;
+                current_cross_offset -= line_max_cross + cross_gap + line_gap;
             } else {
-                current_cross_offset += line_max_cross + cross_gap;
+                current_cross_offset += line_max_cross + cross_gap + line_gap;
             }
         }
 
@@ -1707,6 +1773,31 @@ impl LayoutEngine {
         }
     }
 
+    fn get_flex_basis(&self, style: &ComputedStyle, is_row: bool) -> Option<f32> {
+        match style.get("flex-basis") {
+            Some(value) => {
+                let trimmed = value.trim();
+                if trimmed == "auto" {
+                    None
+                } else if trimmed == "content" {
+                    None
+                } else if trimmed.ends_with('%') {
+                    None
+                } else {
+                    Some(self.parse_length(trimmed))
+                }
+            }
+            None => None,
+        }
+    }
+
+    fn get_order(&self, style: &ComputedStyle) -> i32 {
+        match style.get("order") {
+            Some(value) => value.parse().unwrap_or(0),
+            None => 0,
+        }
+    }
+
     fn get_gap(&self, style: &ComputedStyle) -> (f32, f32) {
         let row_gap = match style.get("row-gap") {
             Some(value) => self.parse_length(value),
@@ -1760,6 +1851,36 @@ impl LayoutEngine {
                 _ => AlignItems::Stretch,
             },
             None => AlignItems::Stretch,
+        }
+    }
+
+    fn get_align_self(&self, style: &ComputedStyle) -> Option<AlignItems> {
+        match style.get("align-self") {
+            Some(value) => match value.as_str() {
+                "auto" => None,
+                "flex-start" => Some(AlignItems::FlexStart),
+                "flex-end" => Some(AlignItems::FlexEnd),
+                "center" => Some(AlignItems::Center),
+                "stretch" => Some(AlignItems::Stretch),
+                "baseline" => Some(AlignItems::Baseline),
+                _ => None,
+            },
+            None => None,
+        }
+    }
+
+    fn get_align_content(&self, style: &ComputedStyle) -> AlignContent {
+        match style.get("align-content") {
+            Some(value) => match value.as_str() {
+                "flex-start" => AlignContent::FlexStart,
+                "flex-end" => AlignContent::FlexEnd,
+                "center" => AlignContent::Center,
+                "space-between" => AlignContent::SpaceBetween,
+                "space-around" => AlignContent::SpaceAround,
+                "stretch" => AlignContent::Stretch,
+                _ => AlignContent::Stretch,
+            },
+            None => AlignContent::Stretch,
         }
     }
 

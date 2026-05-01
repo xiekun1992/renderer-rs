@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 800px;
+            height: 600px;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: Arial, sans-serif;
+        }
+        
+        #flex-basis-fixed {
+            display: flex;
+            width: 600px;
+            height: 100px;
+        }
+        
+        #basis-fixed-1 {
+            flex-basis: 200px;
+            flex-grow: 0;
+            height: 100px;
+            background-color: lightblue;
+        }
+        
+        #basis-fixed-2 {
+            flex-basis: 150px;
+            flex-grow: 0;
+            height: 100px;
+            background-color: lightcoral;
+        }
+        
+        #basis-fixed-3 {
+            flex-basis: 100px;
+            flex-grow: 0;
+            height: 100px;
+            background-color: lightgreen;
+        }
+        
+        #flex-basis-grow {
+            display: flex;
+            width: 600px;
+            height: 100px;
+        }
+        
+        #basis-grow-1 {
+            flex-basis: 100px;
+            flex-grow: 1;
+            height: 100px;
+            background-color: lightyellow;
+        }
+        
+        #basis-grow-2 {
+            flex-basis: 100px;
+            flex-grow: 2;
+            height: 100px;
+            background-color: lightpink;
+        }
+        
+        #flex-basis-auto {
+            display: flex;
+            width: 600px;
+            height: 100px;
+        }
+        
+        #basis-auto-1 {
+            flex-basis: auto;
+            width: 150px;
+            height: 100px;
+            background-color: lightsalmon;
+        }
+        
+        #basis-auto-2 {
+            flex-basis: auto;
+            width: 200px;
+            height: 100px;
+            background-color: lightseagreen;
+        }
+        
+        #flex-basis-column {
+            display: flex;
+            flex-direction: column;
+            width: 200px;
+            height: 400px;
+        }
+        
+        #basis-col-1 {
+            flex-basis: 150px;
+            flex-grow: 0;
+            width: 200px;
+            background-color: lightskyblue;
+        }
+        
+        #basis-col-2 {
+            flex-basis: 100px;
+            flex-grow: 0;
+            width: 200px;
+            background-color: lightsteelblue;
+        }
+    </style>
+</head>
+<body>
+    <div id="flex-basis-fixed">
+        <div id="basis-fixed-1">Basis 200px</div>
+        <div id="basis-fixed-2">Basis 150px</div>
+        <div id="basis-fixed-3">Basis 100px</div>
+    </div>
+    
+    <div id="flex-basis-grow">
+        <div id="basis-grow-1">Basis 100px, Grow 1</div>
+        <div id="basis-grow-2">Basis 100px, Grow 2</div>
+    </div>
+    
+    <div id="flex-basis-auto">
+        <div id="basis-auto-1">Auto, Width 150px</div>
+        <div id="basis-auto-2">Auto, Width 200px</div>
+    </div>
+    
+    <div id="flex-basis-column">
+        <div id="basis-col-1">Column Basis 150px</div>
+        <div id="basis-col-2">Column Basis 100px</div>
+    </div>
+</body>
+</html>

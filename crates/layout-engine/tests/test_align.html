@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 800px;
+            height: 600px;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: Arial, sans-serif;
+        }
+        
+        #align-self-container {
+            display: flex;
+            align-items: flex-start;
+            width: 600px;
+            height: 200px;
+        }
+        
+        #self-start {
+            align-self: flex-start;
+            width: 100px;
+            height: 80px;
+            background-color: lightblue;
+        }
+        
+        #self-end {
+            align-self: flex-end;
+            width: 100px;
+            height: 80px;
+            background-color: lightcoral;
+        }
+        
+        #self-center {
+            align-self: center;
+            width: 100px;
+            height: 80px;
+            background-color: lightgreen;
+        }
+        
+        #self-stretch {
+            align-self: stretch;
+            width: 100px;
+            background-color: lightyellow;
+        }
+        
+        #align-content-container {
+            display: flex;
+            flex-wrap: wrap;
+            align-content: space-between;
+            width: 600px;
+            height: 300px;
+        }
+        
+        #content-item1 {
+            width: 200px;
+            height: 80px;
+            background-color: lightpink;
+        }
+        
+        #content-item2 {
+            width: 200px;
+            height: 80px;
+            background-color: lightsalmon;
+        }
+        
+        #content-item3 {
+            width: 200px;
+            height: 80px;
+            background-color: lightseagreen;
+        }
+        
+        #content-item4 {
+            width: 200px;
+            height: 80px;
+            background-color: lightskyblue;
+        }
+        
+        #align-content-center {
+            display: flex;
+            flex-wrap: wrap;
+            align-content: center;
+            width: 600px;
+            height: 300px;
+        }
+        
+        #center-item1 {
+            width: 200px;
+            height: 80px;
+            background-color: lightsteelblue;
+        }
+        
+        #center-item2 {
+            width: 200px;
+            height: 80px;
+            background-color: lavender;
+        }
+    </style>
+</head>
+<body>
+    <div id="align-self-container">
+        <div id="self-start">Self Start</div>
+        <div id="self-end">Self End</div>
+        <div id="self-center">Self Center</div>
+        <div id="self-stretch">Self Stretch</div>
+    </div>
+    
+    <div id="align-content-container">
+        <div id="content-item1">Content 1</div>
+        <div id="content-item2">Content 2</div>
+        <div id="content-item3">Content 3</div>
+        <div id="content-item4">Content 4</div>
+    </div>
+    
+    <div id="align-content-center">
+        <div id="center-item1">Center 1</div>
+        <div id="center-item2">Center 2</div>
+    </div>
+</body>
+</html>
