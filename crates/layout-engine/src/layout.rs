@@ -34,6 +34,51 @@ impl Default for Visibility {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TextAlign {
+    Left,
+    Center,
+    Right,
+    Justify,
+    Start,
+    End,
+}
+
+impl Default for TextAlign {
+    fn default() -> Self {
+        TextAlign::Left
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum WhiteSpace {
+    Normal,
+    Pre,
+    Nowrap,
+    PreWrap,
+    PreLine,
+    BreakSpaces,
+}
+
+impl Default for WhiteSpace {
+    fn default() -> Self {
+        WhiteSpace::Normal
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum WordWrap {
+    Normal,
+    BreakWord,
+    Anywhere,
+}
+
+impl Default for WordWrap {
+    fn default() -> Self {
+        WordWrap::Normal
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DisplayType {
     Block,
     Inline,
@@ -223,6 +268,9 @@ pub struct Dimensions {
     pub aspect_ratio: Option<f32>,
     pub visibility: Visibility,
     pub opacity: f32,
+    pub text_align: TextAlign,
+    pub white_space: WhiteSpace,
+    pub word_wrap: WordWrap,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -243,11 +291,15 @@ pub struct EdgeValues {
     pub right_auto: bool,
     pub bottom_auto: bool,
     pub left_auto: bool,
+    pub top_percent: bool,
+    pub right_percent: bool,
+    pub bottom_percent: bool,
+    pub left_percent: bool,
 }
 
 impl EdgeValues {
     pub fn new(top: f32, right: f32, bottom: f32, left: f32) -> Self {
-        Self { top, right, bottom, left, top_auto: false, right_auto: false, bottom_auto: false, left_auto: false }
+        Self { top, right, bottom, left, top_auto: false, right_auto: false, bottom_auto: false, left_auto: false, top_percent: false, right_percent: false, bottom_percent: false, left_percent: false }
     }
 
     pub fn all(value: f32) -> Self {
@@ -819,6 +871,39 @@ impl LayoutEngine {
             }
         }
 
+        if let Some(text_align) = style.get("text-align") {
+            match text_align.trim() {
+                "left" => dimensions.text_align = TextAlign::Left,
+                "center" => dimensions.text_align = TextAlign::Center,
+                "right" => dimensions.text_align = TextAlign::Right,
+                "justify" => dimensions.text_align = TextAlign::Justify,
+                "start" => dimensions.text_align = TextAlign::Start,
+                "end" => dimensions.text_align = TextAlign::End,
+                _ => {}
+            }
+        }
+
+        if let Some(white_space) = style.get("white-space") {
+            match white_space.trim() {
+                "normal" => dimensions.white_space = WhiteSpace::Normal,
+                "pre" => dimensions.white_space = WhiteSpace::Pre,
+                "nowrap" => dimensions.white_space = WhiteSpace::Nowrap,
+                "pre-wrap" => dimensions.white_space = WhiteSpace::PreWrap,
+                "pre-line" => dimensions.white_space = WhiteSpace::PreLine,
+                "break-spaces" => dimensions.white_space = WhiteSpace::BreakSpaces,
+                _ => {}
+            }
+        }
+
+        if let Some(word_wrap) = style.get("word-wrap") {
+            match word_wrap.trim() {
+                "normal" => dimensions.word_wrap = WordWrap::Normal,
+                "break-word" => dimensions.word_wrap = WordWrap::BreakWord,
+                "anywhere" => dimensions.word_wrap = WordWrap::Anywhere,
+                _ => {}
+            }
+        }
+
         dimensions
     }
 
@@ -879,14 +964,25 @@ impl LayoutEngine {
                 1 => {
                     let v = self.parse_length(parts[0]);
                     let is_auto = parts[0].trim() == "auto";
-                    edges = EdgeValues { top: v, right: v, bottom: v, left: v, top_auto: is_auto, right_auto: is_auto, bottom_auto: is_auto, left_auto: is_auto };
+                    let is_percent = parts[0].trim().ends_with('%');
+                    edges = EdgeValues { 
+                        top: v, right: v, bottom: v, left: v, 
+                        top_auto: is_auto, right_auto: is_auto, bottom_auto: is_auto, left_auto: is_auto,
+                        top_percent: is_percent, right_percent: is_percent, bottom_percent: is_percent, left_percent: is_percent,
+                    };
                 }
                 2 => {
                     let v1 = self.parse_length(parts[0]);
                     let v2 = self.parse_length(parts[1]);
                     let is_auto_v = parts[0].trim() == "auto";
                     let is_auto_h = parts[1].trim() == "auto";
-                    edges = EdgeValues { top: v1, right: v2, bottom: v1, left: v2, top_auto: is_auto_v, right_auto: is_auto_h, bottom_auto: is_auto_v, left_auto: is_auto_h };
+                    let is_percent_v = parts[0].trim().ends_with('%');
+                    let is_percent_h = parts[1].trim().ends_with('%');
+                    edges = EdgeValues { 
+                        top: v1, right: v2, bottom: v1, left: v2, 
+                        top_auto: is_auto_v, right_auto: is_auto_h, bottom_auto: is_auto_v, left_auto: is_auto_h,
+                        top_percent: is_percent_v, right_percent: is_percent_h, bottom_percent: is_percent_v, left_percent: is_percent_h,
+                    };
                 }
                 4 => {
                     edges = EdgeValues {
@@ -898,6 +994,10 @@ impl LayoutEngine {
                         right_auto: parts[1].trim() == "auto",
                         bottom_auto: parts[2].trim() == "auto",
                         left_auto: parts[3].trim() == "auto",
+                        top_percent: parts[0].trim().ends_with('%'),
+                        right_percent: parts[1].trim().ends_with('%'),
+                        bottom_percent: parts[2].trim().ends_with('%'),
+                        left_percent: parts[3].trim().ends_with('%'),
                     };
                 }
                 _ => {}
@@ -907,18 +1007,22 @@ impl LayoutEngine {
         if let Some(value) = style.get(&format!("{}-top", property)) {
             edges.top = self.parse_length(value);
             edges.top_auto = value.trim() == "auto";
+            edges.top_percent = value.trim().ends_with('%');
         }
         if let Some(value) = style.get(&format!("{}-right", property)) {
             edges.right = self.parse_length(value);
             edges.right_auto = value.trim() == "auto";
+            edges.right_percent = value.trim().ends_with('%');
         }
         if let Some(value) = style.get(&format!("{}-bottom", property)) {
             edges.bottom = self.parse_length(value);
             edges.bottom_auto = value.trim() == "auto";
+            edges.bottom_percent = value.trim().ends_with('%');
         }
         if let Some(value) = style.get(&format!("{}-left", property)) {
             edges.left = self.parse_length(value);
             edges.left_auto = value.trim() == "auto";
+            edges.left_percent = value.trim().ends_with('%');
         }
 
         edges
@@ -1101,7 +1205,7 @@ impl LayoutEngine {
     }
 
     fn resolve_percentage(&self, value: f32, containing_block_size: f32) -> f32 {
-        if value < 0.0 {
+        if value < 0.0 && value > -10000.0 {
             let percent = -value;
             percent / 100.0 * containing_block_size
         } else {
@@ -1120,12 +1224,20 @@ impl LayoutEngine {
     }
 
     fn resolve_edge_percentages(&self, edges: EdgeValues, containing_block_size: f32) -> EdgeValues {
-        EdgeValues::new(
-            self.resolve_percentage(edges.top, containing_block_size),
-            self.resolve_percentage(edges.right, containing_block_size),
-            self.resolve_percentage(edges.bottom, containing_block_size),
-            self.resolve_percentage(edges.left, containing_block_size),
-        )
+        EdgeValues {
+            top: if edges.top_percent { -edges.top / 100.0 * containing_block_size } else { edges.top },
+            right: if edges.right_percent { -edges.right / 100.0 * containing_block_size } else { edges.right },
+            bottom: if edges.bottom_percent { -edges.bottom / 100.0 * containing_block_size } else { edges.bottom },
+            left: if edges.left_percent { -edges.left / 100.0 * containing_block_size } else { edges.left },
+            top_auto: edges.top_auto,
+            right_auto: edges.right_auto,
+            bottom_auto: edges.bottom_auto,
+            left_auto: edges.left_auto,
+            top_percent: false,
+            right_percent: false,
+            bottom_percent: false,
+            left_percent: false,
+        }
     }
 
     fn parse_length_with_containing_block(&self, value: &str, containing_block_size: f32) -> f32 {
