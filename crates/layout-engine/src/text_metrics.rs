@@ -155,12 +155,20 @@ pub fn get_line_height(font_size: f32) -> f32 {
 }
 
 pub fn measure_text_wrapped(text: &str, font_size: f32, max_width: f32, line_height: f32) -> (f32, f32) {
+    measure_text_wrapped_with_tab_size(text, font_size, max_width, line_height, 8.0)
+}
+
+pub fn measure_text_wrapped_with_tab_size(text: &str, font_size: f32, max_width: f32, line_height: f32, tab_size: f32) -> (f32, f32) {
     if max_width <= 0.0 || text.trim().is_empty() {
         return (0.0, line_height);
     }
     
     let font = &DEFAULT_FONT;
     let scaled_font = font.as_scaled(PxScale::from(font_size));
+    
+    let space_glyph_id = scaled_font.font().glyph_id(' ');
+    let space_width = scaled_font.h_advance(space_glyph_id);
+    let tab_width = space_width * tab_size;
     
     let mut lines = 1;
     let mut current_line_width = 0.0_f32;
@@ -198,14 +206,15 @@ pub fn measure_text_wrapped(text: &str, font_size: f32, max_width: f32, line_hei
         
         let mut word_width = 0.0_f32;
         for c in word.chars() {
-            let glyph_id = scaled_font.font().glyph_id(c);
-            word_width += scaled_font.h_advance(glyph_id);
+            if c == '\t' {
+                word_width += tab_width;
+            } else {
+                let glyph_id = scaled_font.font().glyph_id(c);
+                word_width += scaled_font.h_advance(glyph_id);
+            }
         }
         
         if current_line_width > 0.0 {
-            let space_glyph_id = scaled_font.font().glyph_id(' ');
-            let space_width = scaled_font.h_advance(space_glyph_id);
-            
             if current_line_width + space_width + word_width <= max_width {
                 current_line_width += space_width + word_width;
             } else {
@@ -217,14 +226,25 @@ pub fn measure_text_wrapped(text: &str, font_size: f32, max_width: f32, line_hei
                 current_line_width = word_width;
             } else {
                 for c in word.chars() {
-                    let glyph_id = scaled_font.font().glyph_id(c);
-                    let char_width = scaled_font.h_advance(glyph_id);
-                    
-                    if current_line_width + char_width > max_width {
-                        lines += 1;
-                        current_line_width = char_width;
+                    if c == '\t' {
+                        let char_width = tab_width;
+                        
+                        if current_line_width + char_width > max_width {
+                            lines += 1;
+                            current_line_width = char_width;
+                        } else {
+                            current_line_width += char_width;
+                        }
                     } else {
-                        current_line_width += char_width;
+                        let glyph_id = scaled_font.font().glyph_id(c);
+                        let char_width = scaled_font.h_advance(glyph_id);
+                        
+                        if current_line_width + char_width > max_width {
+                            lines += 1;
+                            current_line_width = char_width;
+                        } else {
+                            current_line_width += char_width;
+                        }
                     }
                 }
             }
@@ -249,6 +269,63 @@ mod tests {
     #[test]
     fn test_line_height() {
         let line_height = get_line_height(16.0);
+        println!("line_height for font_size 16.0: {}", line_height);
         assert!(line_height > 0.0);
+    }
+
+    #[test]
+    fn test_text_wrapped() {
+        let text = "This is a longer text that will wrap to multiple lines to demonstrate line-height effect on multi-line content.";
+        let (width, height) = measure_text_wrapped(text, 16.0, 200.0, 40.0);
+        println!("text_wrapped: width={}, height={}, lines={}", width, height, height / 40.0);
+        
+        let metrics = measure_text("This", 16.0);
+        println!("'This' width: {}", metrics.width);
+        
+        let metrics2 = measure_text("This is", 16.0);
+        println!("'This is' width: {}", metrics2.width);
+        
+        let space_metrics = measure_text(" ", 16.0);
+        println!("' ' (space) width: {}", space_metrics.width);
+        
+        let all_text = measure_text(text, 16.0);
+        println!("Full text width: {}", all_text.width);
+        
+        println!("\n--- Line-by-line analysis ---");
+        let words: Vec<&str> = text.split_whitespace().collect();
+        let mut current_line_width = 0.0_f32;
+        let mut line_num = 1;
+        let mut current_line = String::new();
+        
+        let font = &DEFAULT_FONT;
+        let scaled_font = font.as_scaled(PxScale::from(16.0));
+        let space_width = scaled_font.h_advance(scaled_font.font().glyph_id(' '));
+        
+        for word in words {
+            let mut word_width = 0.0_f32;
+            for c in word.chars() {
+                let glyph_id = scaled_font.font().glyph_id(c);
+                word_width += scaled_font.h_advance(glyph_id);
+            }
+            
+            if current_line_width > 0.0 {
+                if current_line_width + space_width + word_width <= 200.0 {
+                    current_line_width += space_width + word_width;
+                    current_line.push_str(" ");
+                    current_line.push_str(word);
+                } else {
+                    println!("Line {}: '{}' (width={:.1})", line_num, current_line, current_line_width);
+                    line_num += 1;
+                    current_line = word.to_string();
+                    current_line_width = word_width;
+                }
+            } else {
+                current_line = word.to_string();
+                current_line_width = word_width;
+            }
+        }
+        if !current_line.is_empty() {
+            println!("Line {}: '{}' (width={:.1})", line_num, current_line, current_line_width);
+        }
     }
 }

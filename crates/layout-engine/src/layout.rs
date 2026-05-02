@@ -1,6 +1,6 @@
 use crate::css_parser::{ComputedStyle, CssStylesheet};
 use crate::dom::{ElementData, Node, NodeType};
-use crate::text_metrics::{measure_text, measure_text_wrapped};
+use crate::text_metrics::{measure_text, measure_text_wrapped_with_tab_size};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum VerticalAlign {
@@ -1081,6 +1081,7 @@ impl LayoutEngine {
         let mut left_float_max_y = y;
         let mut right_float_x = content_x + content_width;
         let mut right_float_max_y = y;
+        let mut prev_margin_bottom = 0.0_f32;
 
         for child in &mut layout_box.children {
             if Self::is_text_only(child) {
@@ -1184,19 +1185,25 @@ impl LayoutEngine {
                     child.content_rect.x = child_x;
                     child.content_rect.width = child_width;
                     
-                    y += child.content_rect.height
-                        + child_resolved_margin.vertical();
-                    total_height += child.content_rect.height
-                        + child_resolved_margin.vertical();
+                    let child_margin_top = child_resolved_margin.top;
+                    let child_margin_bottom = child_resolved_margin.bottom;
+                    let collapsed_margin = child_margin_top.max(prev_margin_bottom);
+                    
+                    let margin_adjustment = collapsed_margin - prev_margin_bottom;
+                    child.content_rect.y = y + margin_adjustment;
+                    
+                    y = child.content_rect.y + child.content_rect.height + child_margin_bottom;
+                    prev_margin_bottom = child_margin_bottom;
                 }
             }
         }
 
         let float_height = left_float_max_y.max(right_float_max_y) - containing_block.y;
+        let content_height = (y - (containing_block.y + resolved_padding.top)) - prev_margin_bottom;
         let height = if layout_box.dimensions.height != 0.0 {
             body_height
         } else {
-            total_height.max(float_height) + resolved_padding.vertical()
+            content_height.max(float_height).max(0.0) + resolved_padding.vertical()
         };
 
         layout_box.content_rect.height = height;
@@ -1297,9 +1304,15 @@ impl LayoutEngine {
             }
             "ul" | "ol" => {
                 style.insert("display".to_string(), "block".to_string());
-                style.properties.entry("margin-top".to_string()).or_insert_with(|| "0px".to_string());
+                style.properties.entry("margin-top".to_string()).or_insert_with(|| "16px".to_string());
                 style.properties.entry("margin-bottom".to_string()).or_insert_with(|| "16px".to_string());
                 style.properties.entry("padding-left".to_string()).or_insert_with(|| "40px".to_string());
+            }
+            "pre" => {
+                style.insert("display".to_string(), "block".to_string());
+                style.properties.entry("white-space".to_string()).or_insert_with(|| "pre".to_string());
+                style.properties.entry("font-family".to_string()).or_insert_with(|| "monospace".to_string());
+                style.properties.entry("margin".to_string()).or_insert_with(|| "1em 0".to_string());
             }
             "table" => {
                 style.insert("display".to_string(), "table".to_string());
@@ -1350,6 +1363,7 @@ impl LayoutEngine {
 
     fn parse_dimensions(&self, style: &ComputedStyle) -> Dimensions {
         let mut dimensions = Dimensions::default();
+        dimensions.tab_size = 8.0;
 
         if let Some(width) = style.get("width") {
             dimensions.width = self.parse_length(width);
@@ -1615,7 +1629,7 @@ impl LayoutEngine {
             if value.ends_with("px") {
                 dimensions.line_height = Some(self.parse_length(value));
             } else if value == "normal" {
-                dimensions.line_height = Some(font_size * 1.2);
+                dimensions.line_height = Some(font_size * 1.5);
             } else if let Ok(ratio) = value.parse::<f32>() {
                 dimensions.line_height = Some(font_size * ratio);
             }
@@ -2064,13 +2078,18 @@ impl LayoutEngine {
     }
 
     fn parse_edge_values(&self, style: &ComputedStyle, property: &str) -> EdgeValues {
+        let font_size = self.get_font_size(style);
+        self.parse_edge_values_with_font_size(style, property, font_size)
+    }
+
+    fn parse_edge_values_with_font_size(&self, style: &ComputedStyle, property: &str, font_size: f32) -> EdgeValues {
         let mut edges = EdgeValues::default();
 
         if let Some(value) = style.get(property) {
             let parts: Vec<&str> = value.split_whitespace().collect();
             match parts.len() {
                 1 => {
-                    let v = self.parse_length(parts[0]);
+                    let v = self.parse_length_with_font_size(parts[0], font_size);
                     let is_auto = parts[0].trim() == "auto";
                     let is_percent = parts[0].trim().ends_with('%');
                     edges = EdgeValues { 
@@ -2080,8 +2099,8 @@ impl LayoutEngine {
                     };
                 }
                 2 => {
-                    let v1 = self.parse_length(parts[0]);
-                    let v2 = self.parse_length(parts[1]);
+                    let v1 = self.parse_length_with_font_size(parts[0], font_size);
+                    let v2 = self.parse_length_with_font_size(parts[1], font_size);
                     let is_auto_v = parts[0].trim() == "auto";
                     let is_auto_h = parts[1].trim() == "auto";
                     let is_percent_v = parts[0].trim().ends_with('%');
@@ -2094,10 +2113,10 @@ impl LayoutEngine {
                 }
                 4 => {
                     edges = EdgeValues {
-                        top: self.parse_length(parts[0]),
-                        right: self.parse_length(parts[1]),
-                        bottom: self.parse_length(parts[2]),
-                        left: self.parse_length(parts[3]),
+                        top: self.parse_length_with_font_size(parts[0], font_size),
+                        right: self.parse_length_with_font_size(parts[1], font_size),
+                        bottom: self.parse_length_with_font_size(parts[2], font_size),
+                        left: self.parse_length_with_font_size(parts[3], font_size),
                         top_auto: parts[0].trim() == "auto",
                         right_auto: parts[1].trim() == "auto",
                         bottom_auto: parts[2].trim() == "auto",
@@ -2113,22 +2132,22 @@ impl LayoutEngine {
         }
 
         if let Some(value) = style.get(&format!("{}-top", property)) {
-            edges.top = self.parse_length(value);
+            edges.top = self.parse_length_with_font_size(value, font_size);
             edges.top_auto = value.trim() == "auto";
             edges.top_percent = value.trim().ends_with('%');
         }
         if let Some(value) = style.get(&format!("{}-right", property)) {
-            edges.right = self.parse_length(value);
+            edges.right = self.parse_length_with_font_size(value, font_size);
             edges.right_auto = value.trim() == "auto";
             edges.right_percent = value.trim().ends_with('%');
         }
         if let Some(value) = style.get(&format!("{}-bottom", property)) {
-            edges.bottom = self.parse_length(value);
+            edges.bottom = self.parse_length_with_font_size(value, font_size);
             edges.bottom_auto = value.trim() == "auto";
             edges.bottom_percent = value.trim().ends_with('%');
         }
         if let Some(value) = style.get(&format!("{}-left", property)) {
-            edges.left = self.parse_length(value);
+            edges.left = self.parse_length_with_font_size(value, font_size);
             edges.left_auto = value.trim() == "auto";
             edges.left_percent = value.trim().ends_with('%');
         }
@@ -2150,7 +2169,13 @@ impl LayoutEngine {
     fn get_font_size(&self, style: &ComputedStyle) -> f32 {
         match style.get("font-size") {
             Some(value) => self.parse_length(value),
-            None => 16.0,
+            None => {
+                if style.get("font-family").map(|f| f.contains("monospace")).unwrap_or(false) {
+                    13.0
+                } else {
+                    16.0
+                }
+            }
         }
     }
 
@@ -2160,11 +2185,11 @@ impl LayoutEngine {
                 if value.ends_with("px") {
                     self.parse_length(value)
                 } else if value == "normal" {
-                    font_size * 1.2
+                    font_size * 1.5
                 } else if let Ok(ratio) = value.parse::<f32>() {
                     font_size * ratio
                 } else {
-                    font_size * 1.2
+                    font_size * 1.5
                 }
             }
             None => font_size * 1.5,
@@ -2179,6 +2204,10 @@ impl LayoutEngine {
     }
 
     fn parse_length(&self, value: &str) -> f32 {
+        self.parse_length_with_font_size(value, 16.0)
+    }
+
+    fn parse_length_with_font_size(&self, value: &str, font_size: f32) -> f32 {
         let value = value.trim();
 
         if value == "auto" {
@@ -2200,7 +2229,7 @@ impl LayoutEngine {
 
         if value.ends_with("em") {
             let em: f32 = value.trim_end_matches("em").parse().unwrap_or(1.0);
-            return em * 16.0;
+            return em * font_size;
         }
 
         if value.ends_with("rem") {
@@ -2844,14 +2873,16 @@ impl LayoutEngine {
                         let child_height = if matches!(child.box_type, BoxType::AnonymousBlock { .. }) && child.content_rect.height > 0.0 {
                             let parent_font_size = self.get_font_size(&layout_box.style);
                             let parent_line_height = self.get_line_height(&layout_box.style, parent_font_size);
+                            let tab_size = layout_box.dimensions.tab_size;
                             
                             let text_content = self.get_text_content(child);
                             if !text_content.is_empty() && content_width > 0.0 {
-                                let (_, wrapped_height) = measure_text_wrapped(
+                                let (_, wrapped_height) = measure_text_wrapped_with_tab_size(
                                     &text_content,
                                     parent_font_size,
                                     content_width,
                                     parent_line_height,
+                                    tab_size,
                                 );
                                 wrapped_height
                             } else {
@@ -2861,6 +2892,7 @@ impl LayoutEngine {
                             child.content_rect.height
                         };
                         child.content_rect.height = child_height;
+                        
                         y += child_height
                             + child.dimensions.margin.vertical();
                     }
