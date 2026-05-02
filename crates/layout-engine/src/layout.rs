@@ -79,6 +79,42 @@ impl Default for WordWrap {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TextOverflow {
+    Clip,
+    Ellipsis,
+}
+
+impl Default for TextOverflow {
+    fn default() -> Self {
+        TextOverflow::Clip
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ColumnFill {
+    Balance,
+    Auto,
+}
+
+impl Default for ColumnFill {
+    fn default() -> Self {
+        ColumnFill::Balance
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ColumnSpan {
+    None,
+    All,
+}
+
+impl Default for ColumnSpan {
+    fn default() -> Self {
+        ColumnSpan::None
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Direction {
     Ltr,
     Rtl,
@@ -401,6 +437,13 @@ pub struct Dimensions {
     pub text_align: TextAlign,
     pub white_space: WhiteSpace,
     pub word_wrap: WordWrap,
+    pub text_overflow: TextOverflow,
+    pub column_count: Option<usize>,
+    pub column_width: Option<f32>,
+    pub column_gap: f32,
+    pub column_rule_width: f32,
+    pub column_fill: ColumnFill,
+    pub column_span: ColumnSpan,
     pub transform: Transform,
     pub direction: Direction,
     pub writing_mode: WritingMode,
@@ -1123,6 +1166,59 @@ impl LayoutEngine {
                 "break-word" => dimensions.word_wrap = WordWrap::BreakWord,
                 "anywhere" => dimensions.word_wrap = WordWrap::Anywhere,
                 _ => {}
+            }
+        }
+
+        if let Some(text_overflow) = style.get("text-overflow") {
+            match text_overflow.trim() {
+                "clip" => dimensions.text_overflow = TextOverflow::Clip,
+                "ellipsis" => dimensions.text_overflow = TextOverflow::Ellipsis,
+                _ => {}
+            }
+        }
+
+        if let Some(column_count) = style.get("column-count") {
+            if let Ok(count) = column_count.trim().parse::<usize>() {
+                dimensions.column_count = Some(count);
+            }
+        }
+
+        if let Some(column_width) = style.get("column-width") {
+            dimensions.column_width = Some(self.parse_length(column_width));
+        }
+
+        if let Some(column_gap) = style.get("column-gap") {
+            dimensions.column_gap = self.parse_length(column_gap);
+        }
+
+        if let Some(column_rule_width) = style.get("column-rule-width") {
+            dimensions.column_rule_width = self.parse_length(column_rule_width);
+        }
+
+        if let Some(column_fill) = style.get("column-fill") {
+            match column_fill.trim() {
+                "balance" => dimensions.column_fill = ColumnFill::Balance,
+                "auto" => dimensions.column_fill = ColumnFill::Auto,
+                _ => {}
+            }
+        }
+
+        if let Some(column_span) = style.get("column-span") {
+            match column_span.trim() {
+                "none" => dimensions.column_span = ColumnSpan::None,
+                "all" => dimensions.column_span = ColumnSpan::All,
+                _ => {}
+            }
+        }
+
+        if let Some(columns) = style.get("columns") {
+            let parts: Vec<&str> = columns.split_whitespace().collect();
+            for part in parts {
+                if let Ok(count) = part.parse::<usize>() {
+                    dimensions.column_count = Some(count);
+                } else if let Ok(width) = part.parse::<f32>() {
+                    dimensions.column_width = Some(width);
+                }
             }
         }
 
@@ -1892,6 +1988,11 @@ impl LayoutEngine {
     }
 
     fn layout_block(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
+        if layout_box.dimensions.column_count.is_some() || layout_box.dimensions.column_width.is_some() {
+            self.layout_columns(layout_box, containing_block);
+            return;
+        }
+        
         let position_type = self.get_position_type(&layout_box.style);
         let box_sizing = self.get_box_sizing(&layout_box.style);
         
@@ -3809,6 +3910,146 @@ impl LayoutEngine {
         layout_box.content_rect = Rect::new(
             containing_block.x,
             containing_block.y,
+            outer_width,
+            outer_height,
+        );
+    }
+
+    fn layout_columns(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
+        let box_sizing = self.get_box_sizing(&layout_box.style);
+        let column_gap = layout_box.dimensions.column_gap;
+        
+        let content_width = if layout_box.dimensions.width > 0.0 {
+            if box_sizing == BoxSizing::BorderBox {
+                layout_box.dimensions.width
+                    - layout_box.dimensions.padding.horizontal()
+                    - layout_box.dimensions.border.horizontal()
+            } else {
+                layout_box.dimensions.width
+            }
+        } else {
+            containing_block.width
+                - layout_box.dimensions.margin.horizontal()
+                - layout_box.dimensions.padding.horizontal()
+                - layout_box.dimensions.border.horizontal()
+        };
+
+        let num_columns = if let Some(count) = layout_box.dimensions.column_count {
+            count
+        } else if let Some(col_width) = layout_box.dimensions.column_width {
+            let col_width_with_gap = col_width + column_gap;
+            let max_columns = ((content_width + column_gap) / col_width_with_gap).floor() as usize;
+            max_columns.max(1)
+        } else {
+            1
+        };
+        
+        let num_columns = num_columns.max(1);
+        
+        let total_gap_width = column_gap * (num_columns - 1) as f32;
+        let column_width = (content_width - total_gap_width) / num_columns as f32;
+
+        let content_start_x = containing_block.x + layout_box.dimensions.margin.left
+            + layout_box.dimensions.padding.left
+            + layout_box.dimensions.border.left;
+        let content_start_y = containing_block.y + layout_box.dimensions.margin.top
+            + layout_box.dimensions.padding.top
+            + layout_box.dimensions.border.top;
+
+        let non_text_children: Vec<usize> = layout_box.children.iter()
+            .enumerate()
+            .filter(|(_, child)| !Self::is_text_only(child))
+            .filter(|(_, child)| {
+                let pos = self.get_position_type(&child.style);
+                pos != PositionType::Absolute && pos != PositionType::Fixed
+            })
+            .map(|(i, _)| i)
+            .collect();
+
+        let total_items = non_text_children.len();
+        let items_per_column = if num_columns > 0 && total_items > 0 {
+            (total_items + num_columns - 1) / num_columns
+        } else {
+            0
+        };
+
+        let mut column_y_positions: Vec<f32> = vec![content_start_y; num_columns];
+        let mut column_last_child_idx: Vec<Option<usize>> = vec![None; num_columns];
+        let mut current_column = 0;
+        let mut items_in_current_column = 0;
+
+        for &child_idx in &non_text_children {
+            let child = &mut layout_box.children[child_idx];
+            
+            let col_x = if layout_box.dimensions.column_span == ColumnSpan::All {
+                content_start_x
+            } else {
+                content_start_x + current_column as f32 * (column_width + column_gap)
+            };
+            
+            let col_width = if layout_box.dimensions.column_span == ColumnSpan::All {
+                content_width
+            } else {
+                column_width
+            };
+            
+            let y = if layout_box.dimensions.column_span == ColumnSpan::All {
+                column_y_positions[0]
+            } else {
+                column_y_positions[current_column]
+            };
+            
+            let child_containing_block = Rect::new(
+                col_x,
+                y,
+                col_width,
+                containing_block.height,
+            );
+            
+            self.layout_box(child, &child_containing_block);
+            
+            child.content_rect.x = col_x + child.dimensions.margin.left;
+            child.content_rect.y = y + child.dimensions.margin.top;
+            
+            let child_height = child.content_rect.height + child.dimensions.margin.top + child.dimensions.margin.bottom;
+            
+            if layout_box.dimensions.column_span == ColumnSpan::All {
+                for y_pos in column_y_positions.iter_mut() {
+                    *y_pos = y + child_height;
+                }
+                items_in_current_column = 0;
+            } else {
+                column_y_positions[current_column] = y + child_height;
+                column_last_child_idx[current_column] = Some(child_idx);
+                items_in_current_column += 1;
+                
+                if items_in_current_column >= items_per_column && current_column < num_columns - 1 {
+                    current_column += 1;
+                    items_in_current_column = 0;
+                }
+            }
+        }
+
+        for (col_idx, &child_idx_opt) in column_last_child_idx.iter().enumerate() {
+            if let Some(child_idx) = child_idx_opt {
+                let child = &layout_box.children[child_idx];
+                let margin_bottom = child.dimensions.margin.bottom;
+                column_y_positions[col_idx] -= margin_bottom;
+            }
+        }
+
+        let max_column_height = column_y_positions.iter().cloned().fold(content_start_y, f32::max) - content_start_y;
+
+        let outer_width = content_width
+            + layout_box.dimensions.padding.horizontal()
+            + layout_box.dimensions.border.horizontal();
+        let outer_height = max_column_height
+            + layout_box.dimensions.padding.vertical()
+            + layout_box.dimensions.border.vertical();
+
+        layout_box.content_rect = Rect::new(
+            containing_block.x + layout_box.dimensions.margin.left,
+            containing_block.y + layout_box.dimensions.margin.top,
             outer_width,
             outer_height,
         );
