@@ -154,6 +154,72 @@ pub fn get_line_height(font_size: f32) -> f32 {
     CACHE.get_line_height(font_size)
 }
 
+pub fn measure_text_wrapped(text: &str, font_size: f32, max_width: f32, line_height: f32) -> (f32, f32) {
+    if max_width <= 0.0 || text.trim().is_empty() {
+        return (0.0, line_height);
+    }
+    
+    let font = &DEFAULT_FONT;
+    let scaled_font = font.as_scaled(PxScale::from(font_size));
+    
+    let mut lines = 1;
+    let mut current_line_width = 0.0_f32;
+    let mut current_word_width = 0.0_f32;
+    
+    for c in text.chars() {
+        if c == '\n' {
+            if current_word_width > 0.0 {
+                if current_line_width + current_word_width > max_width && current_line_width > 0.0 {
+                    lines += 1;
+                }
+                current_line_width += current_word_width;
+                current_word_width = 0.0;
+            }
+            lines += 1;
+            current_line_width = 0.0;
+        } else if c == ' ' || c == '\t' {
+            if current_word_width > 0.0 {
+                if current_line_width + current_word_width > max_width && current_line_width > 0.0 {
+                    lines += 1;
+                    current_line_width = current_word_width;
+                } else {
+                    current_line_width += current_word_width;
+                }
+                current_word_width = 0.0;
+            }
+            
+            let glyph_id = scaled_font.font().glyph_id(c);
+            let char_width = scaled_font.h_advance(glyph_id);
+            if current_line_width + char_width > max_width {
+                lines += 1;
+                current_line_width = 0.0;
+            } else {
+                current_line_width += char_width;
+            }
+        } else {
+            let glyph_id = scaled_font.font().glyph_id(c);
+            let char_width = scaled_font.h_advance(glyph_id);
+            current_word_width += char_width;
+            
+            if current_line_width + current_word_width > max_width {
+                if current_line_width > 0.0 {
+                    lines += 1;
+                    current_line_width = 0.0;
+                }
+            }
+        }
+    }
+    
+    if current_word_width > 0.0 {
+        if current_line_width + current_word_width > max_width && current_line_width > 0.0 {
+            lines += 1;
+        }
+    }
+    
+    let total_height = lines as f32 * line_height;
+    (max_width, total_height)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

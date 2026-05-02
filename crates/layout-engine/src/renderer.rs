@@ -64,7 +64,7 @@ impl TextRenderer {
             crate::layout::BoxType::InlineNode(elem) => {
                 format!("Inline({})", elem.tag_name)
             }
-            crate::layout::BoxType::AnonymousBlock => {
+            crate::layout::BoxType::AnonymousBlock { .. } => {
                 "Text".to_string()
             }
         };
@@ -154,7 +154,7 @@ impl HtmlRenderer {
                     result.push_str(&format!("{}</{}>\n", indent, elem.tag_name));
                 }
             }
-            crate::layout::BoxType::AnonymousBlock => {
+            crate::layout::BoxType::AnonymousBlock { .. } => {
                 result.push_str(&format!("{}[Anonymous]\n", indent));
             }
         }

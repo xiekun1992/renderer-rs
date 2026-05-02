@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+        }
+        
+        #select-auto {
+            user-select: auto;
+            background: lightblue;
+            margin-bottom: 10px;
+        }
+        
+        #select-none {
+            user-select: none;
+            background: lightgreen;
+            margin-bottom: 10px;
+        }
+        
+        #select-text {
+            user-select: text;
+            background: lightyellow;
+            margin-bottom: 10px;
+        }
+        
+        #select-all {
+            user-select: all;
+            background: lightpink;
+            margin-bottom: 10px;
+        }
+        
+        #select-contain {
+            user-select: contain;
+            background: lightcyan;
+        }
+    </style>
+</head>
+<body>
+    <div id="select-auto">This text can be selected (auto)</div>
+    <div id="select-none">This text cannot be selected (none)</div>
+    <div id="select-text">This text can be selected (text)</div>
+    <div id="select-all">Click to select all of this text (all)</div>
+    <div id="select-contain">Selection is contained within this element (contain)</div>
+</body>
+</html>

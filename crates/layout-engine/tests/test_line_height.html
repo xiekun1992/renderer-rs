@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+        }
+        
+        #normal-line-height {
+            font-size: 16px;
+            line-height: normal;
+            background: lightblue;
+            margin-bottom: 10px;
+        }
+        
+        #px-line-height {
+            font-size: 16px;
+            line-height: 30px;
+            background: lightgreen;
+            margin-bottom: 10px;
+        }
+        
+        #ratio-line-height {
+            font-size: 16px;
+            line-height: 2;
+            background: lightyellow;
+            margin-bottom: 10px;
+        }
+        
+        #small-line-height {
+            font-size: 16px;
+            line-height: 1;
+            background: lightpink;
+            margin-bottom: 10px;
+        }
+        
+        #multi-line {
+            font-size: 16px;
+            line-height: 2.5;
+            background: lightcyan;
+            width: 200px;
+        }
+    </style>
+</head>
+<body>
+    <div id="normal-line-height">Normal line height (1.2x font size)</div>
+    <div id="px-line-height">Fixed 30px line height</div>
+    <div id="ratio-line-height">Double line height (2x font size)</div>
+    <div id="small-line-height">Tight line height (1x font size)</div>
+    <div id="multi-line">This is a longer text that will wrap to multiple lines to demonstrate line-height effect on multi-line content.</div>
+</body>
+</html>

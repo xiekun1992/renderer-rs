@@ -9,7 +9,7 @@ use std::time::Duration;
 fn get_engine_layout(html: &str, css: &str) -> ElementLayout {
     let document = HtmlParser::parse(html);
     let stylesheet = CssStylesheet::from_css(css);
-    let engine = LayoutEngine::new(800.0, 600.0);
+    let engine = LayoutEngine::new(1920.0, 1080.0);
     let layout_box = engine.layout(&document, &stylesheet);
     ElementLayout::from_layout_box(&layout_box)
 }
@@ -272,7 +272,7 @@ fn run_selenium_test(html: &str, css: &str) -> Result<ElementLayout, String> {
     rt.block_on(async {
         let mut caps = DesiredCapabilities::chrome();
         caps.add_chrome_arg("--headless").map_err(|e| e.to_string())?;
-        caps.add_chrome_arg("--window-size=800,600").map_err(|e| e.to_string())?;
+        caps.add_chrome_arg("--window-size=1920,1080").map_err(|e| e.to_string())?;
         caps.add_chrome_arg("--disable-gpu").map_err(|e| e.to_string())?;
         caps.add_chrome_arg("--no-sandbox").map_err(|e| e.to_string())?;
         caps.add_chrome_arg("--disable-dev-shm-usage").map_err(|e| e.to_string())?;

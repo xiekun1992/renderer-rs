@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .container {
+            height: 100px;
+            background: lightgray;
+            margin-bottom: 10px;
+            line-height: 100px;
+        }
+        
+        #baseline-box {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            background: lightblue;
+            vertical-align: baseline;
+        }
+        
+        #top-box {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            background: lightgreen;
+            vertical-align: top;
+        }
+        
+        #middle-box {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            background: lightyellow;
+            vertical-align: middle;
+        }
+        
+        #bottom-box {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            background: lightpink;
+            vertical-align: bottom;
+        }
+        
+        #text-top-box {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            background: lightcyan;
+            vertical-align: text-top;
+        }
+        
+        #text-bottom-box {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            background: lavender;
+            vertical-align: text-bottom;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="baseline-box"></div>
+        <div id="top-box"></div>
+        <div id="middle-box"></div>
+        <div id="bottom-box"></div>
+    </div>
+    <div class="container">
+        <div id="text-top-box"></div>
+        <div id="text-bottom-box"></div>
+    </div>
+</body>
+</html>

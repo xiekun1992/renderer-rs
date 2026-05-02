@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 800px;
+            height: 600px;
+            margin: 0;
+            padding: 0;
+        }
+        
+        #contain-size {
+            width: 200px;
+            contain: size;
+            background-color: #4CAF50;
+        }
+        
+        #contain-size .child {
+            width: 100px;
+            height: 100px;
+            background-color: #2196F3;
+        }
+        
+        #contain-layout {
+            width: 200px;
+            contain: layout;
+            background-color: #FF9800;
+            margin-top: 20px;
+        }
+        
+        #contain-layout .child {
+            width: 50px;
+            height: 50px;
+            background-color: #9C27B0;
+        }
+        
+        #contain-strict {
+            width: 150px;
+            contain: strict;
+            background-color: #E91E63;
+            margin-top: 20px;
+        }
+        
+        #contain-strict .child {
+            width: 80px;
+            height: 80px;
+            background-color: #00BCD4;
+        }
+        
+        #contain-content {
+            width: 180px;
+            contain: content;
+            background-color: #673AB7;
+            margin-top: 20px;
+        }
+        
+        #contain-content .child {
+            width: 60px;
+            height: 60px;
+            background-color: #FF5722;
+        }
+    </style>
+</head>
+<body>
+    <div id="contain-size">
+        <div class="child"></div>
+    </div>
+    
+    <div id="contain-layout">
+        <div class="child"></div>
+    </div>
+    
+    <div id="contain-strict">
+        <div class="child"></div>
+    </div>
+    
+    <div id="contain-content">
+        <div class="child"></div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 800px;
+            height: 600px;
+            margin: 0;
+            padding: 0;
+        }
+        
+        #translate-box {
+            width: 100px;
+            height: 50px;
+            background-color: #4CAF50;
+            transform: translate(50px, 20px);
+        }
+        
+        #rotate-box {
+            width: 100px;
+            height: 50px;
+            background-color: #2196F3;
+            transform: rotate(45deg);
+            margin-top: 20px;
+        }
+        
+        #scale-box {
+            width: 100px;
+            height: 50px;
+            background-color: #FF9800;
+            transform: scale(1.5, 2);
+            margin-top: 20px;
+        }
+        
+        #skew-box {
+            width: 100px;
+            height: 50px;
+            background-color: #9C27B0;
+            transform: skew(10deg, 5deg);
+            margin-top: 20px;
+        }
+        
+        #combined-transform {
+            width: 80px;
+            height: 40px;
+            background-color: #E91E63;
+            transform: translate(30px, 10px) rotate(15deg) scale(1.2);
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="translate-box"></div>
+    <div id="rotate-box"></div>
+    <div id="scale-box"></div>
+    <div id="skew-box"></div>
+    <div id="combined-transform"></div>
+</body>
+</html>

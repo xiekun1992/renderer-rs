@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+        }
+        
+        #indent-px {
+            text-indent: 30px;
+            background: lightblue;
+            margin-bottom: 10px;
+        }
+        
+        #indent-em {
+            text-indent: 2em;
+            background: lightgreen;
+            margin-bottom: 10px;
+        }
+        
+        #indent-percent {
+            text-indent: 10%;
+            background: lightyellow;
+            margin-bottom: 10px;
+            width: 300px;
+        }
+        
+        #indent-negative {
+            text-indent: -20px;
+            background: lightpink;
+            margin-bottom: 10px;
+            margin-left: 20px;
+        }
+        
+        #no-indent {
+            background: lightcyan;
+        }
+    </style>
+</head>
+<body>
+    <div id="indent-px">This paragraph has a 30px text indent on the first line.</div>
+    <div id="indent-em">This paragraph has a 2em text indent on the first line.</div>
+    <div id="indent-percent">This paragraph has a 10% text indent on the first line.</div>
+    <div id="indent-negative">This paragraph has a negative indent (hanging indent).</div>
+    <div id="no-indent">This paragraph has no text indent.</div>
+</body>
+</html>

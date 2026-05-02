@@ -1,6 +1,6 @@
 use crate::css_parser::{ComputedStyle, CssStylesheet};
 use crate::dom::{ElementData, Node, NodeType};
-use crate::text_metrics::measure_text;
+use crate::text_metrics::{measure_text, measure_text_wrapped};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum VerticalAlign {
@@ -154,7 +154,7 @@ impl Default for ObjectFit {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy)]
 pub struct Transform {
     pub translate_x: f32,
     pub translate_y: f32,
@@ -163,6 +163,20 @@ pub struct Transform {
     pub scale_y: f32,
     pub skew_x: f32,
     pub skew_y: f32,
+}
+
+impl Default for Transform {
+    fn default() -> Self {
+        Self {
+            translate_x: 0.0,
+            translate_y: 0.0,
+            rotate: 0.0,
+            scale_x: 1.0,
+            scale_y: 1.0,
+            skew_x: 0.0,
+            skew_y: 0.0,
+        }
+    }
 }
 
 impl Transform {
@@ -186,6 +200,77 @@ impl Transform {
             && self.scale_y == 1.0
             && self.skew_x == 0.0
             && self.skew_y == 0.0
+    }
+    
+    pub fn has_transform(&self) -> bool {
+        !self.is_identity()
+    }
+    
+    pub fn apply_to_rect(&self, rect: &Rect) -> Rect {
+        if self.is_identity() {
+            return *rect;
+        }
+        
+        let cx = rect.x + rect.width / 2.0;
+        let cy = rect.y + rect.height / 2.0;
+        
+        let corners = [
+            (rect.x, rect.y),
+            (rect.x + rect.width, rect.y),
+            (rect.x + rect.width, rect.y + rect.height),
+            (rect.x, rect.y + rect.height),
+        ];
+        
+        let transformed_corners: Vec<(f32, f32)> = corners
+            .iter()
+            .map(|(x, y)| {
+                let mut tx = *x;
+                let mut ty = *y;
+                
+                tx -= cx;
+                ty -= cy;
+                
+                if self.rotate != 0.0 {
+                    let rad = self.rotate.to_radians();
+                    let cos = rad.cos();
+                    let sin = rad.sin();
+                    let new_x = tx * cos - ty * sin;
+                    let new_y = tx * sin + ty * cos;
+                    tx = new_x;
+                    ty = new_y;
+                }
+                
+                tx *= self.scale_x;
+                ty *= self.scale_y;
+                
+                if self.skew_x != 0.0 || self.skew_y != 0.0 {
+                    let skew_x_rad = self.skew_x.to_radians();
+                    let skew_y_rad = self.skew_y.to_radians();
+                    let new_x = tx + ty * skew_x_rad.tan();
+                    let new_y = ty + tx * skew_y_rad.tan();
+                    tx = new_x;
+                    ty = new_y;
+                }
+                
+                tx += cx;
+                ty += cy;
+                
+                tx += self.translate_x;
+                ty += self.translate_y;
+                
+                (tx, ty)
+            })
+            .collect();
+        
+        let min_x = transformed_corners.iter().map(|(x, _)| *x).fold(f32::INFINITY, f32::min);
+        let max_x = transformed_corners.iter().map(|(x, _)| *x).fold(f32::NEG_INFINITY, f32::max);
+        let min_y = transformed_corners.iter().map(|(_, y)| *y).fold(f32::INFINITY, f32::min);
+        let max_y = transformed_corners.iter().map(|(_, y)| *y).fold(f32::NEG_INFINITY, f32::max);
+        
+        let new_x = (min_x + max_x) / 2.0 - rect.width / 2.0;
+        let new_y = (min_y + max_y) / 2.0 - rect.height / 2.0;
+        
+        Rect::new(new_x, new_y, rect.width, rect.height)
     }
 }
 
@@ -274,6 +359,48 @@ impl Default for BorderCollapse {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Contain {
+    None,
+    Layout,
+    Paint,
+    Size,
+    Content,
+    Strict,
+}
+
+impl Default for Contain {
+    fn default() -> Self {
+        Contain::None
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Resize {
+    None,
+    Both,
+    Horizontal,
+    Vertical,
+}
+
+impl Default for Resize {
+    fn default() -> Self {
+        Resize::None
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Isolation {
+    Auto,
+    Isolate,
+}
+
+impl Default for Isolation {
+    fn default() -> Self {
+        Isolation::Auto
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum CaptionSide {
     Top,
     Bottom,
@@ -306,6 +433,56 @@ pub enum EmptyCells {
 impl Default for EmptyCells {
     fn default() -> Self {
         EmptyCells::Show
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ListStyleType {
+    None,
+    Disc,
+    Circle,
+    Square,
+    Decimal,
+    DecimalLeadingZero,
+    LowerRoman,
+    UpperRoman,
+    LowerAlpha,
+    UpperAlpha,
+    LowerGreek,
+    LowerLatin,
+    UpperLatin,
+}
+
+impl Default for ListStyleType {
+    fn default() -> Self {
+        ListStyleType::Disc
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ListStylePosition {
+    Inside,
+    Outside,
+}
+
+impl Default for ListStylePosition {
+    fn default() -> Self {
+        ListStylePosition::Outside
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TextTransform {
+    None,
+    Capitalize,
+    Uppercase,
+    Lowercase,
+    FullWidth,
+}
+
+impl Default for TextTransform {
+    fn default() -> Self {
+        TextTransform::None
     }
 }
 
@@ -418,7 +595,7 @@ impl Default for FlexWrap {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Dimensions {
     pub width: f32,
     pub height: f32,
@@ -453,6 +630,20 @@ pub struct Dimensions {
     pub caption_side: CaptionSide,
     pub table_layout: TableLayout,
     pub empty_cells: EmptyCells,
+    pub contain: Contain,
+    pub resize: Resize,
+    pub isolation: Isolation,
+    pub line_height: Option<f32>,
+    pub vertical_align: VerticalAlign,
+    pub text_indent: f32,
+    pub border_radius: BorderRadius,
+    pub box_shadows: Vec<BoxShadow>,
+    pub list_style_type: ListStyleType,
+    pub list_style_position: ListStylePosition,
+    pub text_transform: TextTransform,
+    pub tab_size: f32,
+    pub outline: Outline,
+    pub user_select: UserSelect,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -494,6 +685,82 @@ impl EdgeValues {
 
     pub fn vertical(&self) -> f32 {
         self.top + self.bottom
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BorderRadius {
+    pub top_left: f32,
+    pub top_right: f32,
+    pub bottom_right: f32,
+    pub bottom_left: f32,
+}
+
+impl BorderRadius {
+    pub fn new(top_left: f32, top_right: f32, bottom_right: f32, bottom_left: f32) -> Self {
+        Self { top_left, top_right, bottom_right, bottom_left }
+    }
+
+    pub fn all(value: f32) -> Self {
+        Self::new(value, value, value, value)
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BoxShadow {
+    pub offset_x: f32,
+    pub offset_y: f32,
+    pub blur_radius: f32,
+    pub spread_radius: f32,
+    pub color_r: f32,
+    pub color_g: f32,
+    pub color_b: f32,
+    pub color_a: f32,
+    pub inset: bool,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Outline {
+    pub width: f32,
+    pub style: OutlineStyle,
+    pub color_r: f32,
+    pub color_g: f32,
+    pub color_b: f32,
+    pub color_a: f32,
+    pub offset: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum OutlineStyle {
+    None,
+    Solid,
+    Dotted,
+    Dashed,
+    Double,
+    Groove,
+    Ridge,
+    Inset,
+    Outset,
+}
+
+impl Default for OutlineStyle {
+    fn default() -> Self {
+        OutlineStyle::None
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum UserSelect {
+    Auto,
+    None,
+    Text,
+    All,
+    Contain,
+}
+
+impl Default for UserSelect {
+    fn default() -> Self {
+        UserSelect::Auto
     }
 }
 
@@ -546,7 +813,7 @@ pub struct LayoutBox {
 pub enum BoxType {
     BlockNode(ElementData),
     InlineNode(ElementData),
-    AnonymousBlock,
+    AnonymousBlock { text: String },
 }
 
 impl LayoutBox {
@@ -563,7 +830,7 @@ impl LayoutBox {
     pub fn get_element(&self) -> Option<&ElementData> {
         match &self.box_type {
             BoxType::BlockNode(elem) | BoxType::InlineNode(elem) => Some(elem),
-            BoxType::AnonymousBlock => None,
+            BoxType::AnonymousBlock { .. } => None,
         }
     }
 }
@@ -582,6 +849,7 @@ impl LayoutEngine {
     }
 
     pub fn layout(&self, root: &Node, stylesheet: &CssStylesheet) -> LayoutBox {
+        let scrollbar_width = 16.0;
         let containing_block = Rect::new(
             0.0,
             0.0,
@@ -597,7 +865,13 @@ impl LayoutEngine {
             
             let body_box = Self::find_body_layout_in(html);
             if let Some(body) = body_box {
-                self.layout_body(body, &containing_block);
+                let body_containing_block = Rect::new(
+                    0.0,
+                    0.0,
+                    self.viewport_width - scrollbar_width,
+                    self.viewport_height,
+                );
+                self.layout_body(body, &body_containing_block);
             }
             
             self.layout_positioned_elements(&mut layout_root, &containing_block);
@@ -770,7 +1044,16 @@ impl LayoutEngine {
     }
     
     fn layout_body(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
-        let width = containing_block.width;
+        let width = if layout_box.dimensions.width > 0.0 {
+            if layout_box.dimensions.width < 0.0 {
+                let percent = -layout_box.dimensions.width;
+                percent / 100.0 * containing_block.width
+            } else {
+                layout_box.dimensions.width
+            }
+        } else {
+            containing_block.width
+        };
         
         layout_box.content_rect.x = containing_block.x;
         layout_box.content_rect.y = containing_block.y;
@@ -890,9 +1173,6 @@ impl LayoutEngine {
                     child.content_rect.x = child_x;
                     child.content_rect.width = child_width;
                     
-                    child.content_rect.x += child.dimensions.transform.translate_x;
-                    child.content_rect.y += child.dimensions.transform.translate_y;
-                    
                     y += child.content_rect.height
                         + child_resolved_margin.vertical();
                     total_height += child.content_rect.height
@@ -912,7 +1192,7 @@ impl LayoutEngine {
     }
     
     fn is_text_only(layout_box: &LayoutBox) -> bool {
-        matches!(layout_box.box_type, BoxType::AnonymousBlock) 
+        matches!(layout_box.box_type, BoxType::AnonymousBlock { .. }) 
             && layout_box.content_rect.width == 0.0 
             && layout_box.content_rect.height == 0.0
     }
@@ -921,7 +1201,7 @@ impl LayoutEngine {
         match &node.node_type {
             NodeType::Document => {
                 let mut layout_box = LayoutBox::new(
-                    BoxType::AnonymousBlock,
+                    BoxType::AnonymousBlock { text: String::new() },
                     ComputedStyle::new(),
                 );
 
@@ -968,7 +1248,7 @@ impl LayoutEngine {
             }
             NodeType::Text(text) => {
                 let style = ComputedStyle::new();
-                let mut layout_box = LayoutBox::new(BoxType::AnonymousBlock, style);
+                let mut layout_box = LayoutBox::new(BoxType::AnonymousBlock { text: text.clone() }, style);
 
                 if !text.trim().is_empty() {
                     let font_size = 16.0;
@@ -980,7 +1260,7 @@ impl LayoutEngine {
             }
             _ => {
                 let mut layout_box = LayoutBox::new(
-                    BoxType::AnonymousBlock,
+                    BoxType::AnonymousBlock { text: String::new() },
                     ComputedStyle::new(),
                 );
 
@@ -1001,8 +1281,14 @@ impl LayoutEngine {
             "span" | "a" | "em" | "strong" | "b" | "i" | "u" | "small" | "big" | "sub" | "sup" => {
                 style.insert("display".to_string(), "inline".to_string());
             }
-            "div" | "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "ul" | "ol" | "li" | "form" | "header" | "footer" | "section" | "article" | "nav" | "aside" | "main" => {
+            "div" | "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "li" | "form" | "header" | "footer" | "section" | "article" | "nav" | "aside" | "main" => {
                 style.insert("display".to_string(), "block".to_string());
+            }
+            "ul" | "ol" => {
+                style.insert("display".to_string(), "block".to_string());
+                style.properties.entry("margin-top".to_string()).or_insert_with(|| "0px".to_string());
+                style.properties.entry("margin-bottom".to_string()).or_insert_with(|| "16px".to_string());
+                style.properties.entry("padding-left".to_string()).or_insert_with(|| "40px".to_string());
             }
             "table" => {
                 style.insert("display".to_string(), "table".to_string());
@@ -1290,7 +1576,295 @@ impl LayoutEngine {
             }
         }
 
+        if let Some(contain) = style.get("contain") {
+            match contain.trim() {
+                "none" => dimensions.contain = Contain::None,
+                "layout" => dimensions.contain = Contain::Layout,
+                "paint" => dimensions.contain = Contain::Paint,
+                "size" => dimensions.contain = Contain::Size,
+                "content" => dimensions.contain = Contain::Content,
+                "strict" => dimensions.contain = Contain::Strict,
+                _ => {}
+            }
+        }
+
+        if let Some(resize) = style.get("resize") {
+            match resize.trim() {
+                "none" => dimensions.resize = Resize::None,
+                "both" => dimensions.resize = Resize::Both,
+                "horizontal" => dimensions.resize = Resize::Horizontal,
+                "vertical" => dimensions.resize = Resize::Vertical,
+                _ => {}
+            }
+        }
+
+        if let Some(line_height) = style.get("line-height") {
+            let font_size = self.get_font_size(style);
+            let value = line_height.trim();
+            if value.ends_with("px") {
+                dimensions.line_height = Some(self.parse_length(value));
+            } else if value == "normal" {
+                dimensions.line_height = Some(font_size * 1.2);
+            } else if let Ok(ratio) = value.parse::<f32>() {
+                dimensions.line_height = Some(font_size * ratio);
+            }
+        }
+
+        if let Some(vertical_align) = style.get("vertical-align") {
+            match vertical_align.trim() {
+                "baseline" => dimensions.vertical_align = VerticalAlign::Baseline,
+                "top" => dimensions.vertical_align = VerticalAlign::Top,
+                "middle" => dimensions.vertical_align = VerticalAlign::Middle,
+                "bottom" => dimensions.vertical_align = VerticalAlign::Bottom,
+                "text-top" => dimensions.vertical_align = VerticalAlign::TextTop,
+                "text-bottom" => dimensions.vertical_align = VerticalAlign::TextBottom,
+                "sub" => dimensions.vertical_align = VerticalAlign::Sub,
+                "super" => dimensions.vertical_align = VerticalAlign::Super,
+                _ => {}
+            }
+        }
+
+        if let Some(text_indent) = style.get("text-indent") {
+            dimensions.text_indent = self.parse_length(text_indent);
+        }
+
+        if let Some(border_radius) = style.get("border-radius") {
+            let parts: Vec<&str> = border_radius.split_whitespace().collect();
+            match parts.len() {
+                1 => {
+                    let value = self.parse_length(parts[0]);
+                    dimensions.border_radius = BorderRadius::all(value);
+                }
+                2 => {
+                    let v1 = self.parse_length(parts[0]);
+                    let v2 = self.parse_length(parts[1]);
+                    dimensions.border_radius = BorderRadius::new(v1, v2, v1, v2);
+                }
+                3 => {
+                    let v1 = self.parse_length(parts[0]);
+                    let v2 = self.parse_length(parts[1]);
+                    let v3 = self.parse_length(parts[2]);
+                    dimensions.border_radius = BorderRadius::new(v1, v2, v3, v2);
+                }
+                4 => {
+                    dimensions.border_radius = BorderRadius::new(
+                        self.parse_length(parts[0]),
+                        self.parse_length(parts[1]),
+                        self.parse_length(parts[2]),
+                        self.parse_length(parts[3]),
+                    );
+                }
+                _ => {}
+            }
+        }
+
+        if let Some(box_shadow) = style.get("box-shadow") {
+            let shadows = self.parse_box_shadow(box_shadow);
+            dimensions.box_shadows = shadows;
+        }
+
+        if let Some(list_style_type) = style.get("list-style-type") {
+            match list_style_type.trim() {
+                "none" => dimensions.list_style_type = ListStyleType::None,
+                "disc" => dimensions.list_style_type = ListStyleType::Disc,
+                "circle" => dimensions.list_style_type = ListStyleType::Circle,
+                "square" => dimensions.list_style_type = ListStyleType::Square,
+                "decimal" => dimensions.list_style_type = ListStyleType::Decimal,
+                "decimal-leading-zero" => dimensions.list_style_type = ListStyleType::DecimalLeadingZero,
+                "lower-roman" => dimensions.list_style_type = ListStyleType::LowerRoman,
+                "upper-roman" => dimensions.list_style_type = ListStyleType::UpperRoman,
+                "lower-alpha" => dimensions.list_style_type = ListStyleType::LowerAlpha,
+                "upper-alpha" => dimensions.list_style_type = ListStyleType::UpperAlpha,
+                "lower-greek" => dimensions.list_style_type = ListStyleType::LowerGreek,
+                "lower-latin" => dimensions.list_style_type = ListStyleType::LowerLatin,
+                "upper-latin" => dimensions.list_style_type = ListStyleType::UpperLatin,
+                _ => {}
+            }
+        }
+
+        if let Some(list_style_position) = style.get("list-style-position") {
+            match list_style_position.trim() {
+                "inside" => dimensions.list_style_position = ListStylePosition::Inside,
+                "outside" => dimensions.list_style_position = ListStylePosition::Outside,
+                _ => {}
+            }
+        }
+
+        if let Some(list_style) = style.get("list-style") {
+            let parts: Vec<&str> = list_style.split_whitespace().collect();
+            for part in parts {
+                match part.trim() {
+                    "none" => dimensions.list_style_type = ListStyleType::None,
+                    "disc" => dimensions.list_style_type = ListStyleType::Disc,
+                    "circle" => dimensions.list_style_type = ListStyleType::Circle,
+                    "square" => dimensions.list_style_type = ListStyleType::Square,
+                    "decimal" => dimensions.list_style_type = ListStyleType::Decimal,
+                    "decimal-leading-zero" => dimensions.list_style_type = ListStyleType::DecimalLeadingZero,
+                    "lower-roman" => dimensions.list_style_type = ListStyleType::LowerRoman,
+                    "upper-roman" => dimensions.list_style_type = ListStyleType::UpperRoman,
+                    "lower-alpha" => dimensions.list_style_type = ListStyleType::LowerAlpha,
+                    "upper-alpha" => dimensions.list_style_type = ListStyleType::UpperAlpha,
+                    "lower-greek" => dimensions.list_style_type = ListStyleType::LowerGreek,
+                    "lower-latin" => dimensions.list_style_type = ListStyleType::LowerLatin,
+                    "upper-latin" => dimensions.list_style_type = ListStyleType::UpperLatin,
+                    "inside" => dimensions.list_style_position = ListStylePosition::Inside,
+                    "outside" => dimensions.list_style_position = ListStylePosition::Outside,
+                    _ => {}
+                }
+            }
+        }
+
+        if let Some(text_transform) = style.get("text-transform") {
+            match text_transform.trim() {
+                "none" => dimensions.text_transform = TextTransform::None,
+                "capitalize" => dimensions.text_transform = TextTransform::Capitalize,
+                "uppercase" => dimensions.text_transform = TextTransform::Uppercase,
+                "lowercase" => dimensions.text_transform = TextTransform::Lowercase,
+                "full-width" => dimensions.text_transform = TextTransform::FullWidth,
+                _ => {}
+            }
+        }
+
+        if let Some(tab_size) = style.get("tab-size") {
+            let value = tab_size.trim();
+            if value.ends_with("px") || value.ends_with("em") || value.ends_with("rem") {
+                dimensions.tab_size = self.parse_length(value);
+            } else if let Ok(spaces) = value.parse::<f32>() {
+                let font_size = self.get_font_size(style);
+                dimensions.tab_size = spaces * font_size * 0.5;
+            }
+        }
+
+        if let Some(outline_width) = style.get("outline-width") {
+            dimensions.outline.width = self.parse_length(outline_width);
+        }
+
+        if let Some(outline_style) = style.get("outline-style") {
+            match outline_style.trim() {
+                "none" => dimensions.outline.style = OutlineStyle::None,
+                "solid" => dimensions.outline.style = OutlineStyle::Solid,
+                "dotted" => dimensions.outline.style = OutlineStyle::Dotted,
+                "dashed" => dimensions.outline.style = OutlineStyle::Dashed,
+                "double" => dimensions.outline.style = OutlineStyle::Double,
+                "groove" => dimensions.outline.style = OutlineStyle::Groove,
+                "ridge" => dimensions.outline.style = OutlineStyle::Ridge,
+                "inset" => dimensions.outline.style = OutlineStyle::Inset,
+                "outset" => dimensions.outline.style = OutlineStyle::Outset,
+                _ => {}
+            }
+        }
+
+        if let Some(outline_offset) = style.get("outline-offset") {
+            dimensions.outline.offset = self.parse_length(outline_offset);
+        }
+
+        if let Some(outline) = style.get("outline") {
+            let parts: Vec<&str> = outline.split_whitespace().collect();
+            for part in parts {
+                if part.ends_with("px") || part.ends_with("em") {
+                    dimensions.outline.width = self.parse_length(part);
+                } else {
+                    match part.trim() {
+                        "none" => dimensions.outline.style = OutlineStyle::None,
+                        "solid" => dimensions.outline.style = OutlineStyle::Solid,
+                        "dotted" => dimensions.outline.style = OutlineStyle::Dotted,
+                        "dashed" => dimensions.outline.style = OutlineStyle::Dashed,
+                        "double" => dimensions.outline.style = OutlineStyle::Double,
+                        "groove" => dimensions.outline.style = OutlineStyle::Groove,
+                        "ridge" => dimensions.outline.style = OutlineStyle::Ridge,
+                        "inset" => dimensions.outline.style = OutlineStyle::Inset,
+                        "outset" => dimensions.outline.style = OutlineStyle::Outset,
+                        _ => {}
+                    }
+                }
+            }
+        }
+
+        if let Some(user_select) = style.get("user-select") {
+            match user_select.trim() {
+                "auto" => dimensions.user_select = UserSelect::Auto,
+                "none" => dimensions.user_select = UserSelect::None,
+                "text" => dimensions.user_select = UserSelect::Text,
+                "all" => dimensions.user_select = UserSelect::All,
+                "contain" => dimensions.user_select = UserSelect::Contain,
+                _ => {}
+            }
+        }
+
         dimensions
+    }
+
+    fn parse_box_shadow(&self, value: &str) -> Vec<BoxShadow> {
+        let mut shadows = Vec::new();
+        
+        for shadow_str in value.split(',') {
+            let parts: Vec<&str> = shadow_str.trim().split_whitespace().collect();
+            if parts.is_empty() {
+                continue;
+            }
+            
+            let mut shadow = BoxShadow::default();
+            shadow.color_a = 1.0;
+            
+            let mut offset_x: Option<f32> = None;
+            let mut offset_y: Option<f32> = None;
+            let mut blur_radius: Option<f32> = None;
+            let mut spread_radius: Option<f32> = None;
+            
+            for part in parts {
+                if part == "inset" {
+                    shadow.inset = true;
+                } else if part.starts_with('#') || part.starts_with("rgb") || part.starts_with("hsl") {
+                    self.parse_color_to_shadow(part, &mut shadow);
+                } else if offset_x.is_none() {
+                    offset_x = Some(self.parse_length(part));
+                } else if offset_y.is_none() {
+                    offset_y = Some(self.parse_length(part));
+                } else if blur_radius.is_none() {
+                    blur_radius = Some(self.parse_length(part));
+                } else if spread_radius.is_none() {
+                    spread_radius = Some(self.parse_length(part));
+                }
+            }
+            
+            shadow.offset_x = offset_x.unwrap_or(0.0);
+            shadow.offset_y = offset_y.unwrap_or(0.0);
+            shadow.blur_radius = blur_radius.unwrap_or(0.0);
+            shadow.spread_radius = spread_radius.unwrap_or(0.0);
+            
+            shadows.push(shadow);
+        }
+        
+        shadows
+    }
+    
+    fn parse_color_to_shadow(&self, color: &str, shadow: &mut BoxShadow) {
+        if color.starts_with('#') {
+            let hex = color.trim_start_matches('#');
+            if hex.len() == 6 {
+                if let (Ok(r), Ok(g), Ok(b)) = (
+                    u8::from_str_radix(&hex[0..2], 16),
+                    u8::from_str_radix(&hex[2..4], 16),
+                    u8::from_str_radix(&hex[4..6], 16),
+                ) {
+                    shadow.color_r = r as f32 / 255.0;
+                    shadow.color_g = g as f32 / 255.0;
+                    shadow.color_b = b as f32 / 255.0;
+                    shadow.color_a = 1.0;
+                }
+            } else if hex.len() == 3 {
+                if let (Ok(r), Ok(g), Ok(b)) = (
+                    u8::from_str_radix(&hex[0..1].repeat(2), 16),
+                    u8::from_str_radix(&hex[1..2].repeat(2), 16),
+                    u8::from_str_radix(&hex[2..3].repeat(2), 16),
+                ) {
+                    shadow.color_r = r as f32 / 255.0;
+                    shadow.color_g = g as f32 / 255.0;
+                    shadow.color_b = b as f32 / 255.0;
+                    shadow.color_a = 1.0;
+                }
+            }
+        }
     }
 
     fn parse_border(&self, style: &ComputedStyle) -> EdgeValues {
@@ -1575,14 +2149,21 @@ impl LayoutEngine {
                 if value.ends_with("px") {
                     self.parse_length(value)
                 } else if value == "normal" {
-                    font_size * 1.2
+                    font_size * 1.5
                 } else if let Ok(ratio) = value.parse::<f32>() {
                     font_size * ratio
                 } else {
-                    font_size * 1.2
+                    font_size * 1.5
                 }
             }
-            None => font_size * 1.2,
+            None => font_size * 1.5,
+        }
+    }
+
+    fn get_text_content(&self, layout_box: &LayoutBox) -> String {
+        match &layout_box.box_type {
+            BoxType::AnonymousBlock { text } => text.clone(),
+            _ => String::new(),
         }
     }
 
@@ -1861,7 +2442,7 @@ impl LayoutEngine {
             BoxType::InlineNode(_) => {
                 self.layout_inline(layout_box, containing_block);
             }
-            BoxType::AnonymousBlock => {
+            BoxType::AnonymousBlock { .. } => {
                 self.layout_anonymous(layout_box, containing_block);
             }
         }
@@ -1981,9 +2562,6 @@ impl LayoutEngine {
             self.layout_box(child, &child_containing_block);
         }
 
-        x += layout_box.dimensions.transform.translate_x;
-        y += layout_box.dimensions.transform.translate_y;
-
         layout_box.content_rect = Rect::new(x, y, outer_width, outer_height);
     }
 
@@ -2080,7 +2658,9 @@ impl LayoutEngine {
         let mut right_float_max_y = y;
         
         let mut inline_x = content_start_x;
-        let mut inline_line_height = 0.0_f32;
+        let font_size = self.get_font_size(&layout_box.style);
+        let default_line_height = self.get_line_height(&layout_box.style, font_size);
+        let mut inline_line_height = default_line_height;
         let mut inline_line_y = y;
         
         struct InlineBlockLineInfo {
@@ -2250,7 +2830,27 @@ impl LayoutEngine {
                 FloatType::None => {
                     let child_display = self.get_display_type(&child.style);
                     if child_display != DisplayType::InlineBlock {
-                        y += child.content_rect.height
+                        let child_height = if matches!(child.box_type, BoxType::AnonymousBlock { .. }) && child.content_rect.height > 0.0 {
+                            let parent_font_size = self.get_font_size(&layout_box.style);
+                            let parent_line_height = self.get_line_height(&layout_box.style, parent_font_size);
+                            
+                            let text_content = self.get_text_content(child);
+                            if !text_content.is_empty() && content_width > 0.0 {
+                                let (_, wrapped_height) = measure_text_wrapped(
+                                    &text_content,
+                                    parent_font_size,
+                                    content_width,
+                                    parent_line_height,
+                                );
+                                wrapped_height
+                            } else {
+                                parent_line_height.max(child.content_rect.height)
+                            }
+                        } else {
+                            child.content_rect.height
+                        };
+                        child.content_rect.height = child_height;
+                        y += child_height
                             + child.dimensions.margin.vertical();
                     }
                 }
@@ -2293,6 +2893,9 @@ impl LayoutEngine {
             0.0
         };
 
+        let has_contain_size = layout_box.dimensions.contain == Contain::Size 
+            || layout_box.dimensions.contain == Contain::Strict;
+
         let mut content_height = if let Some(ref h) = height_value {
             if h.trim().starts_with("calc(") {
                 let calculated = self.parse_length_with_calc(h, containing_block.height);
@@ -2314,6 +2917,8 @@ impl LayoutEngine {
                 } else {
                     height
                 }
+            } else if has_contain_size {
+                0.0
             } else {
                 let children_height = y - start_y;
                 let float_height = left_float_max_y.max(right_float_max_y) - start_y;
@@ -2334,6 +2939,8 @@ impl LayoutEngine {
             } else {
                 height
             }
+        } else if has_contain_size {
+            0.0
         } else {
             let children_height = y - start_y;
             let float_height = left_float_max_y.max(right_float_max_y) - start_y;
@@ -2396,9 +3003,6 @@ impl LayoutEngine {
                 final_y -= bottom;
             }
         }
-
-        x += layout_box.dimensions.transform.translate_x;
-        final_y += layout_box.dimensions.transform.translate_y;
 
         layout_box.content_rect = Rect::new(
             x,
@@ -4062,7 +4666,7 @@ pub fn print_layout_box(layout_box: &LayoutBox, indent: usize) {
     let type_str = match &layout_box.box_type {
         BoxType::BlockNode(elem) => format!("Block({})", elem.tag_name),
         BoxType::InlineNode(elem) => format!("Inline({})", elem.tag_name),
-        BoxType::AnonymousBlock => "Anonymous".to_string(),
+        BoxType::AnonymousBlock { .. } => "Anonymous".to_string(),
     };
 
     let rect = &layout_box.content_rect;

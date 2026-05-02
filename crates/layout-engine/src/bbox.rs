@@ -111,7 +111,7 @@ impl ElementLayout {
         let tag_name = match &layout_box.box_type {
             crate::layout::BoxType::BlockNode(elem) 
             | crate::layout::BoxType::InlineNode(elem) => elem.tag_name.clone(),
-            crate::layout::BoxType::AnonymousBlock => "text".to_string(),
+            crate::layout::BoxType::AnonymousBlock { .. } => "text".to_string(),
         };
 
         let id = match &layout_box.box_type {
@@ -128,7 +128,8 @@ impl ElementLayout {
             _ => Vec::new(),
         };
 
-        let bounding_box = BoundingBox::from_rect(&layout_box.content_rect);
+        let transformed_rect = layout_box.dimensions.transform.apply_to_rect(&layout_box.content_rect);
+        let bounding_box = BoundingBox::from_rect(&transformed_rect);
 
         let children: Vec<ElementLayout> = layout_box
             .children

@@ -11,4 +11,4 @@ pub use css_parser::CssStylesheet;
 pub use dom::{Document, Node, NodeType};
 pub use html_parser::HtmlParser;
 pub use layout::LayoutEngine;
-pub use text_metrics::{measure_text, get_line_height, TextMetrics, FontCache};
+pub use text_metrics::{measure_text, measure_text_wrapped, get_line_height, TextMetrics, FontCache};
