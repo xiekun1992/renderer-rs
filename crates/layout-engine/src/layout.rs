@@ -161,6 +161,13 @@ pub enum DisplayType {
     Flex,
     Grid,
     None,
+    Table,
+    TableRow,
+    TableCell,
+    TableCaption,
+    TableRowGroup,
+    TableHeaderGroup,
+    TableFooterGroup,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -215,6 +222,54 @@ pub enum ClearType {
 impl Default for ClearType {
     fn default() -> Self {
         ClearType::None
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum BorderCollapse {
+    Separate,
+    Collapse,
+}
+
+impl Default for BorderCollapse {
+    fn default() -> Self {
+        BorderCollapse::Separate
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum CaptionSide {
+    Top,
+    Bottom,
+}
+
+impl Default for CaptionSide {
+    fn default() -> Self {
+        CaptionSide::Top
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TableLayout {
+    Auto,
+    Fixed,
+}
+
+impl Default for TableLayout {
+    fn default() -> Self {
+        TableLayout::Auto
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum EmptyCells {
+    Show,
+    Hide,
+}
+
+impl Default for EmptyCells {
+    fn default() -> Self {
+        EmptyCells::Show
     }
 }
 
@@ -350,6 +405,11 @@ pub struct Dimensions {
     pub direction: Direction,
     pub writing_mode: WritingMode,
     pub object_fit: ObjectFit,
+    pub border_collapse: BorderCollapse,
+    pub border_spacing: f32,
+    pub caption_side: CaptionSide,
+    pub table_layout: TableLayout,
+    pub empty_cells: EmptyCells,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -843,6 +903,11 @@ impl LayoutEngine {
                 let box_type = match display {
                     DisplayType::Block | DisplayType::Flex | DisplayType::Grid => BoxType::BlockNode(element.clone()),
                     DisplayType::Inline | DisplayType::InlineBlock => BoxType::InlineNode(element.clone()),
+                    DisplayType::Table | DisplayType::TableRow | DisplayType::TableCell 
+                    | DisplayType::TableRowGroup | DisplayType::TableHeaderGroup 
+                    | DisplayType::TableFooterGroup | DisplayType::TableCaption => {
+                        BoxType::BlockNode(element.clone())
+                    }
                     DisplayType::None => {
                         return LayoutBox::new(BoxType::BlockNode(element.clone()), style);
                     }
@@ -893,8 +958,29 @@ impl LayoutEngine {
             "span" | "a" | "em" | "strong" | "b" | "i" | "u" | "small" | "big" | "sub" | "sup" => {
                 style.insert("display".to_string(), "inline".to_string());
             }
-            "div" | "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "ul" | "ol" | "li" | "table" | "form" | "header" | "footer" | "section" | "article" | "nav" | "aside" | "main" => {
+            "div" | "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "ul" | "ol" | "li" | "form" | "header" | "footer" | "section" | "article" | "nav" | "aside" | "main" => {
                 style.insert("display".to_string(), "block".to_string());
+            }
+            "table" => {
+                style.insert("display".to_string(), "table".to_string());
+            }
+            "tr" => {
+                style.insert("display".to_string(), "table-row".to_string());
+            }
+            "td" | "th" => {
+                style.insert("display".to_string(), "table-cell".to_string());
+            }
+            "thead" => {
+                style.insert("display".to_string(), "table-header-group".to_string());
+            }
+            "tbody" => {
+                style.insert("display".to_string(), "table-row-group".to_string());
+            }
+            "tfoot" => {
+                style.insert("display".to_string(), "table-footer-group".to_string());
+            }
+            "caption" => {
+                style.insert("display".to_string(), "table-caption".to_string());
             }
             _ => {}
         }
@@ -909,6 +995,13 @@ impl LayoutEngine {
                 "flex" => DisplayType::Flex,
                 "grid" => DisplayType::Grid,
                 "none" => DisplayType::None,
+                "table" => DisplayType::Table,
+                "table-row" => DisplayType::TableRow,
+                "table-cell" => DisplayType::TableCell,
+                "table-caption" => DisplayType::TableCaption,
+                "table-row-group" => DisplayType::TableRowGroup,
+                "table-header-group" => DisplayType::TableHeaderGroup,
+                "table-footer-group" => DisplayType::TableFooterGroup,
                 _ => DisplayType::Block,
             },
             None => DisplayType::Block,
@@ -1061,6 +1154,42 @@ impl LayoutEngine {
                 "cover" => dimensions.object_fit = ObjectFit::Cover,
                 "none" => dimensions.object_fit = ObjectFit::None,
                 "scale-down" => dimensions.object_fit = ObjectFit::ScaleDown,
+                _ => {}
+            }
+        }
+
+        if let Some(border_collapse) = style.get("border-collapse") {
+            match border_collapse.trim() {
+                "separate" => dimensions.border_collapse = BorderCollapse::Separate,
+                "collapse" => dimensions.border_collapse = BorderCollapse::Collapse,
+                _ => {}
+            }
+        }
+
+        if let Some(border_spacing) = style.get("border-spacing") {
+            dimensions.border_spacing = self.parse_length(border_spacing);
+        }
+
+        if let Some(caption_side) = style.get("caption-side") {
+            match caption_side.trim() {
+                "top" => dimensions.caption_side = CaptionSide::Top,
+                "bottom" => dimensions.caption_side = CaptionSide::Bottom,
+                _ => {}
+            }
+        }
+
+        if let Some(table_layout) = style.get("table-layout") {
+            match table_layout.trim() {
+                "auto" => dimensions.table_layout = TableLayout::Auto,
+                "fixed" => dimensions.table_layout = TableLayout::Fixed,
+                _ => {}
+            }
+        }
+
+        if let Some(empty_cells) = style.get("empty-cells") {
+            match empty_cells.trim() {
+                "show" => dimensions.empty_cells = EmptyCells::Show,
+                "hide" => dimensions.empty_cells = EmptyCells::Hide,
                 _ => {}
             }
         }
@@ -1611,6 +1740,21 @@ impl LayoutEngine {
         
         if display == DisplayType::Grid {
             self.layout_grid(layout_box, containing_block);
+            return;
+        }
+
+        if display == DisplayType::Table {
+            self.layout_table(layout_box, containing_block);
+            return;
+        }
+
+        if display == DisplayType::TableRow {
+            self.layout_table_row(layout_box, containing_block);
+            return;
+        }
+
+        if display == DisplayType::TableCell {
+            self.layout_table_cell(layout_box, containing_block);
             return;
         }
 
@@ -3317,6 +3461,357 @@ impl LayoutEngine {
         
         layout_box.content_rect.x = containing_block.x;
         layout_box.content_rect.y = containing_block.y;
+    }
+
+    fn layout_table(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
+        let box_sizing = self.get_box_sizing(&layout_box.style);
+        let border_spacing = layout_box.dimensions.border_spacing;
+        let table_layout = layout_box.dimensions.table_layout;
+        
+        let content_width = if layout_box.dimensions.width > 0.0 {
+            if box_sizing == BoxSizing::BorderBox {
+                layout_box.dimensions.width
+                    - layout_box.dimensions.padding.horizontal()
+                    - layout_box.dimensions.border.horizontal()
+            } else {
+                layout_box.dimensions.width
+            }
+        } else {
+            containing_block.width
+                - layout_box.dimensions.margin.horizontal()
+                - layout_box.dimensions.padding.horizontal()
+                - layout_box.dimensions.border.horizontal()
+        };
+
+        let content_start_x = containing_block.x + layout_box.dimensions.margin.left
+            + layout_box.dimensions.padding.left
+            + layout_box.dimensions.border.left;
+        let content_start_y = containing_block.y + layout_box.dimensions.margin.top
+            + layout_box.dimensions.padding.top
+            + layout_box.dimensions.border.top;
+
+        struct TableRowInfo {
+            row_idx: usize,
+            cells: Vec<usize>,
+        }
+        
+        let mut rows_info: Vec<TableRowInfo> = Vec::new();
+        
+        for (i, child) in layout_box.children.iter().enumerate() {
+            if Self::is_text_only(child) {
+                continue;
+            }
+            
+            let child_display = self.get_display_type(&child.style);
+            match child_display {
+                DisplayType::TableRow => {
+                    let mut cells: Vec<usize> = Vec::new();
+                    for (j, grandchild) in child.children.iter().enumerate() {
+                        if Self::is_text_only(grandchild) {
+                            continue;
+                        }
+                        let grandchild_display = self.get_display_type(&grandchild.style);
+                        if grandchild_display == DisplayType::TableCell {
+                            cells.push(j);
+                        }
+                    }
+                    rows_info.push(TableRowInfo { row_idx: i, cells });
+                }
+                DisplayType::TableHeaderGroup | DisplayType::TableRowGroup | DisplayType::TableFooterGroup => {
+                    for (j, grandchild) in child.children.iter().enumerate() {
+                        if Self::is_text_only(grandchild) {
+                            continue;
+                        }
+                        let grandchild_display = self.get_display_type(&grandchild.style);
+                        if grandchild_display == DisplayType::TableRow {
+                            let mut cells: Vec<usize> = Vec::new();
+                            for (k, cell) in grandchild.children.iter().enumerate() {
+                                if Self::is_text_only(cell) {
+                                    continue;
+                                }
+                                let cell_display = self.get_display_type(&cell.style);
+                                if cell_display == DisplayType::TableCell {
+                                    cells.push(k);
+                                }
+                            }
+                            rows_info.push(TableRowInfo { row_idx: i * 10000 + j, cells });
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        let num_cols = rows_info.iter().map(|r| r.cells.len()).max().unwrap_or(0);
+        if num_cols == 0 {
+            layout_box.content_rect = Rect::new(
+                containing_block.x + layout_box.dimensions.margin.left,
+                containing_block.y + layout_box.dimensions.margin.top,
+                content_width + layout_box.dimensions.padding.horizontal() + layout_box.dimensions.border.horizontal(),
+                layout_box.dimensions.padding.vertical() + layout_box.dimensions.border.vertical(),
+            );
+            return;
+        }
+        
+        let mut col_widths = vec![0.0_f32; num_cols];
+        let mut col_min_widths = vec![0.0_f32; num_cols];
+        
+        for row_info in &rows_info {
+            let row_element = if row_info.row_idx < 10000 {
+                &layout_box.children[row_info.row_idx]
+            } else {
+                let group_idx = row_info.row_idx / 10000;
+                let tr_idx = row_info.row_idx % 10000;
+                &layout_box.children[group_idx].children[tr_idx]
+            };
+            
+            for (col_idx, &cell_idx) in row_info.cells.iter().enumerate() {
+                let cell = &row_element.children[cell_idx];
+                let child_width = cell.dimensions.width;
+                if child_width > 0.0 {
+                    col_min_widths[col_idx] = col_min_widths[col_idx].max(child_width);
+                }
+            }
+        }
+
+        let mut actual_content_width = content_width;
+        
+        if table_layout == TableLayout::Fixed {
+            let total_border_spacing = border_spacing * (num_cols + 1) as f32;
+            let available_width = content_width - total_border_spacing;
+            let col_width = available_width / num_cols as f32;
+            for w in &mut col_widths {
+                *w = col_width;
+            }
+        } else {
+            let total_min_width: f32 = col_min_widths.iter().sum();
+            let total_border_spacing = border_spacing * (num_cols + 1) as f32;
+            
+            if layout_box.dimensions.width > 0.0 {
+                if total_min_width + total_border_spacing <= content_width {
+                    let extra_space = content_width - total_min_width - total_border_spacing;
+                    for (i, w) in col_widths.iter_mut().enumerate() {
+                        *w = col_min_widths[i] + extra_space / num_cols as f32;
+                    }
+                } else {
+                    col_widths = col_min_widths.clone();
+                }
+            } else {
+                col_widths = col_min_widths.clone();
+                actual_content_width = total_min_width + total_border_spacing;
+            }
+        }
+
+        let mut row_heights: Vec<f32> = vec![0.0; rows_info.len()];
+        let mut y = content_start_y + border_spacing;
+        
+        for (row_info_idx, row_info) in rows_info.iter().enumerate() {
+            let mut max_height = 0.0_f32;
+            
+            for (col_idx, &cell_idx) in row_info.cells.iter().enumerate() {
+                let cell_width = if col_idx < col_widths.len() { col_widths[col_idx] } else { 0.0 };
+                
+                let cell_containing_block = Rect::new(
+                    content_start_x + border_spacing,
+                    y,
+                    cell_width,
+                    containing_block.height,
+                );
+                
+                let row_element = if row_info.row_idx < 10000 {
+                    &mut layout_box.children[row_info.row_idx]
+                } else {
+                    let group_idx = row_info.row_idx / 10000;
+                    let tr_idx = row_info.row_idx % 10000;
+                    &mut layout_box.children[group_idx].children[tr_idx]
+                };
+                
+                let cell = &mut row_element.children[cell_idx];
+                self.layout_box(cell, &cell_containing_block);
+                
+                if col_idx < col_widths.len() {
+                    cell.content_rect.width = col_widths[col_idx];
+                }
+                
+                max_height = max_height.max(cell.content_rect.height);
+            }
+            
+            row_heights[row_info_idx] = max_height;
+            y += max_height + border_spacing;
+        }
+
+        let mut y = content_start_y + border_spacing;
+        let mut group_heights: std::collections::HashMap<usize, (f32, f32, f32)> = std::collections::HashMap::new();
+        
+        for (row_info_idx, row_info) in rows_info.iter().enumerate() {
+            let row_height = row_heights[row_info_idx];
+            
+            if row_info.row_idx >= 10000 {
+                let group_idx = row_info.row_idx / 10000;
+                group_heights.entry(group_idx).or_insert((y, 0.0, actual_content_width));
+                group_heights.get_mut(&group_idx).unwrap().1 += row_height + border_spacing;
+            }
+            
+            y += row_height + border_spacing;
+        }
+        
+        for (group_idx, (group_y, group_height, group_width)) in &group_heights {
+            let group_element = &mut layout_box.children[*group_idx];
+            group_element.content_rect.x = content_start_x;
+            group_element.content_rect.y = *group_y;
+            group_element.content_rect.width = *group_width;
+            group_element.content_rect.height = *group_height;
+        }
+        
+        let mut y = content_start_y + border_spacing;
+        for (row_info_idx, row_info) in rows_info.iter().enumerate() {
+            let row_height = row_heights[row_info_idx];
+            let mut x = content_start_x + border_spacing;
+            
+            let row_element = if row_info.row_idx < 10000 {
+                &mut layout_box.children[row_info.row_idx]
+            } else {
+                let group_idx = row_info.row_idx / 10000;
+                let tr_idx = row_info.row_idx % 10000;
+                &mut layout_box.children[group_idx].children[tr_idx]
+            };
+            
+            row_element.content_rect.x = content_start_x + border_spacing;
+            row_element.content_rect.y = y;
+            row_element.content_rect.width = actual_content_width - 2.0 * border_spacing;
+            row_element.content_rect.height = row_height;
+            
+            for (col_idx, &cell_idx) in row_info.cells.iter().enumerate() {
+                let cell = &mut row_element.children[cell_idx];
+                cell.content_rect.x = x;
+                cell.content_rect.y = y;
+                cell.content_rect.height = row_height;
+                
+                x += if col_idx < col_widths.len() { col_widths[col_idx] } else { 0.0 } + border_spacing;
+            }
+            
+            y += row_height + border_spacing;
+        }
+
+        let total_table_width: f32 = col_widths.iter().sum::<f32>() + border_spacing * (num_cols + 1) as f32;
+        let total_table_height: f32 = row_heights.iter().sum::<f32>() + border_spacing * (row_heights.len() + 1) as f32;
+
+        let outer_width = total_table_width
+            + layout_box.dimensions.padding.horizontal()
+            + layout_box.dimensions.border.horizontal();
+        let outer_height = total_table_height
+            + layout_box.dimensions.padding.vertical()
+            + layout_box.dimensions.border.vertical();
+
+        layout_box.content_rect = Rect::new(
+            containing_block.x + layout_box.dimensions.margin.left,
+            containing_block.y + layout_box.dimensions.margin.top,
+            outer_width,
+            outer_height,
+        );
+    }
+
+    fn layout_table_row(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
+        layout_box.content_rect.x = containing_block.x;
+        layout_box.content_rect.y = containing_block.y;
+        layout_box.content_rect.width = containing_block.width;
+
+        let mut x = containing_block.x;
+        let mut max_height = 0.0_f32;
+        
+        for child in &mut layout_box.children {
+            if Self::is_text_only(child) {
+                continue;
+            }
+            
+            let child_display = self.get_display_type(&child.style);
+            if child_display == DisplayType::TableCell {
+                child.content_rect.x = x;
+                child.content_rect.y = containing_block.y;
+                
+                if child.dimensions.width > 0.0 {
+                    child.content_rect.width = child.dimensions.width;
+                }
+                
+                max_height = max_height.max(child.content_rect.height);
+                x += child.content_rect.width;
+            }
+        }
+        
+        layout_box.content_rect.height = max_height;
+    }
+
+    fn layout_table_cell(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
+        let box_sizing = self.get_box_sizing(&layout_box.style);
+        
+        let mut content_width = if layout_box.dimensions.width > 0.0 {
+            if box_sizing == BoxSizing::BorderBox {
+                layout_box.dimensions.width
+                    - layout_box.dimensions.padding.horizontal()
+                    - layout_box.dimensions.border.horizontal()
+            } else {
+                layout_box.dimensions.width
+            }
+        } else {
+            containing_block.width
+                - layout_box.dimensions.padding.horizontal()
+                - layout_box.dimensions.border.horizontal()
+        };
+
+        let content_start_x = containing_block.x + layout_box.dimensions.padding.left + layout_box.dimensions.border.left;
+        let content_start_y = containing_block.y + layout_box.dimensions.padding.top + layout_box.dimensions.border.top;
+
+        let mut y = content_start_y;
+        let mut max_width = 0.0_f32;
+        let mut total_height = 0.0_f32;
+
+        for child in &mut layout_box.children {
+            if Self::is_text_only(child) {
+                continue;
+            }
+            
+            let child_containing_block = Rect::new(
+                content_start_x,
+                y,
+                content_width - layout_box.dimensions.padding.horizontal() - layout_box.dimensions.border.horizontal(),
+                containing_block.height,
+            );
+            
+            self.layout_box(child, &child_containing_block);
+            
+            child.content_rect.x = content_start_x;
+            child.content_rect.y = y;
+            
+            max_width = max_width.max(child.content_rect.width);
+            total_height += child.content_rect.height;
+            y += child.content_rect.height;
+        }
+
+        let content_height = if layout_box.dimensions.height > 0.0 {
+            if box_sizing == BoxSizing::BorderBox {
+                layout_box.dimensions.height
+                    - layout_box.dimensions.padding.vertical()
+                    - layout_box.dimensions.border.vertical()
+            } else {
+                layout_box.dimensions.height
+            }
+        } else {
+            total_height
+        };
+
+        let outer_width = content_width
+            + layout_box.dimensions.padding.horizontal()
+            + layout_box.dimensions.border.horizontal();
+        let outer_height = content_height
+            + layout_box.dimensions.padding.vertical()
+            + layout_box.dimensions.border.vertical();
+
+        layout_box.content_rect = Rect::new(
+            containing_block.x,
+            containing_block.y,
+            outer_width,
+            outer_height,
+        );
     }
 }
 

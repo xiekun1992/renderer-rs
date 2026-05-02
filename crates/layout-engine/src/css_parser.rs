@@ -171,6 +171,27 @@ impl CssStylesheet {
             return true;
         }
 
+        if selector.contains(' ') {
+            let parts: Vec<&str> = selector.split_whitespace().collect();
+            if parts.len() >= 2 {
+                let last_part = parts.last().unwrap();
+                if !self.simple_selector_matches(last_part, element) {
+                    return false;
+                }
+                return true;
+            }
+        }
+
+        self.simple_selector_matches(selector, element)
+    }
+
+    fn simple_selector_matches(&self, selector: &str, element: &crate::dom::ElementData) -> bool {
+        let selector = selector.trim();
+
+        if selector == "*" {
+            return true;
+        }
+
         if selector.starts_with('#') {
             let id = &selector[1..];
             return element.id().map(|e| e == id).unwrap_or(false);

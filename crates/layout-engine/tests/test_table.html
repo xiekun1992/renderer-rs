@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 800px;
+            height: 600px;
+            margin: 0;
+            padding: 0;
+        }
+        
+        #simple-table {
+            display: table;
+            width: 400px;
+            border-spacing: 2px;
+        }
+        
+        .row {
+            display: table-row;
+        }
+        
+        .cell {
+            display: table-cell;
+            width: 100px;
+            height: 50px;
+            background-color: #4CAF50;
+        }
+        
+        #fixed-table {
+            display: table;
+            width: 300px;
+            table-layout: fixed;
+            border-spacing: 0;
+            margin-top: 20px;
+        }
+        
+        .fixed-row {
+            display: table-row;
+        }
+        
+        .fixed-cell {
+            display: table-cell;
+            height: 40px;
+            background-color: #2196F3;
+        }
+        
+        #auto-table {
+            display: table;
+            border-spacing: 5px;
+            margin-top: 20px;
+        }
+        
+        .auto-row {
+            display: table-row;
+        }
+        
+        .auto-cell {
+            display: table-cell;
+            width: 80px;
+            height: 60px;
+            background-color: #FF9800;
+        }
+        
+        #html-table {
+            width: 500px;
+            border-spacing: 3px;
+            margin-top: 20px;
+        }
+        
+        #html-table td {
+            width: 100px;
+            height: 40px;
+            background-color: #9C27B0;
+        }
+        
+        #html-table th {
+            width: 100px;
+            height: 30px;
+            background-color: #673AB7;
+        }
+    </style>
+</head>
+<body>
+    <div id="simple-table">
+        <div class="row">
+            <div class="cell"></div>
+            <div class="cell"></div>
+            <div class="cell"></div>
+        </div>
+        <div class="row">
+            <div class="cell"></div>
+            <div class="cell"></div>
+            <div class="cell"></div>
+        </div>
+    </div>
+    
+    <div id="fixed-table">
+        <div class="fixed-row">
+            <div class="fixed-cell"></div>
+            <div class="fixed-cell"></div>
+        </div>
+    </div>
+    
+    <div id="auto-table">
+        <div class="auto-row">
+            <div class="auto-cell"></div>
+            <div class="auto-cell"></div>
+        </div>
+    </div>
+    
+    <table id="html-table">
+        <thead>
+            <tr>
+                <th></th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+</body>
+</html>
