@@ -1055,6 +1055,17 @@ impl LayoutEngine {
             containing_block.width
         };
         
+        let body_height = if layout_box.dimensions.height != 0.0 {
+            if layout_box.dimensions.height < 0.0 {
+                let percent = -layout_box.dimensions.height;
+                percent / 100.0 * containing_block.height
+            } else {
+                layout_box.dimensions.height
+            }
+        } else {
+            containing_block.height
+        };
+        
         layout_box.content_rect.x = containing_block.x;
         layout_box.content_rect.y = containing_block.y;
         layout_box.content_rect.width = width;
@@ -1130,7 +1141,7 @@ impl LayoutEngine {
                 adjusted_x,
                 y,
                 adjusted_width,
-                containing_block.height,
+                body_height,
             );
 
             self.layout_box(child, &child_containing_block);
@@ -1182,8 +1193,8 @@ impl LayoutEngine {
         }
 
         let float_height = left_float_max_y.max(right_float_max_y) - containing_block.y;
-        let height = if layout_box.dimensions.height > 0.0 {
-            layout_box.dimensions.height
+        let height = if layout_box.dimensions.height != 0.0 {
+            body_height
         } else {
             total_height.max(float_height) + resolved_padding.vertical()
         };

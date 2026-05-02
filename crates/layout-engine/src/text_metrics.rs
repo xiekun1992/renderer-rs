@@ -162,82 +162,73 @@ pub fn measure_text_wrapped(text: &str, font_size: f32, max_width: f32, line_hei
     let font = &DEFAULT_FONT;
     let scaled_font = font.as_scaled(PxScale::from(font_size));
     
-    let mut lines = 0;
+    let mut lines = 1;
     let mut current_line_width = 0.0_f32;
-    let mut current_word_width = 0.0_f32;
+    let mut words: Vec<&str> = Vec::new();
+    let mut current_word_start = 0usize;
     let mut in_word = false;
     
-    for c in text.chars() {
-        if c == '\n' {
+    for (i, c) in text.char_indices() {
+        if c == ' ' || c == '\t' || c == '\n' {
             if in_word {
-                if current_line_width + current_word_width > max_width && current_line_width > 0.0 {
-                    lines += 1;
-                    current_line_width = current_word_width;
-                } else {
-                    current_line_width += current_word_width;
-                }
-                current_word_width = 0.0;
+                words.push(&text[current_word_start..i]);
                 in_word = false;
             }
-            if current_line_width > 0.0 {
-                lines += 1;
-            }
-            current_line_width = 0.0;
-        } else if c == ' ' || c == '\t' {
-            if in_word {
-                if current_line_width + current_word_width > max_width && current_line_width > 0.0 {
-                    lines += 1;
-                    current_line_width = current_word_width;
-                } else {
-                    current_line_width += current_word_width;
-                }
-                current_word_width = 0.0;
-                in_word = false;
-            }
-            
-            let glyph_id = scaled_font.font().glyph_id(c);
-            let char_width = scaled_font.h_advance(glyph_id);
-            if current_line_width + char_width > max_width && current_line_width > 0.0 {
-                lines += 1;
-                current_line_width = 0.0;
-            } else {
-                current_line_width += char_width;
+            if c == '\n' {
+                words.push("\n");
             }
         } else {
-            let glyph_id = scaled_font.font().glyph_id(c);
-            let char_width = scaled_font.h_advance(glyph_id);
-            
             if !in_word {
+                current_word_start = i;
                 in_word = true;
             }
+        }
+    }
+    
+    if in_word {
+        words.push(&text[current_word_start..]);
+    }
+    
+    for word in words {
+        if word == "\n" {
+            lines += 1;
+            current_line_width = 0.0;
+            continue;
+        }
+        
+        let mut word_width = 0.0_f32;
+        for c in word.chars() {
+            let glyph_id = scaled_font.font().glyph_id(c);
+            word_width += scaled_font.h_advance(glyph_id);
+        }
+        
+        if current_line_width > 0.0 {
+            let space_glyph_id = scaled_font.font().glyph_id(' ');
+            let space_width = scaled_font.h_advance(space_glyph_id);
             
-            if current_line_width + current_word_width + char_width > max_width {
-                if current_line_width > 0.0 {
-                    lines += 1;
-                    current_line_width = 0.0;
-                } else if current_word_width > 0.0 {
-                    lines += 1;
-                    current_word_width = 0.0;
+            if current_line_width + space_width + word_width <= max_width {
+                current_line_width += space_width + word_width;
+            } else {
+                lines += 1;
+                current_line_width = word_width;
+            }
+        } else {
+            if word_width <= max_width {
+                current_line_width = word_width;
+            } else {
+                for c in word.chars() {
+                    let glyph_id = scaled_font.font().glyph_id(c);
+                    let char_width = scaled_font.h_advance(glyph_id);
+                    
+                    if current_line_width + char_width > max_width {
+                        lines += 1;
+                        current_line_width = char_width;
+                    } else {
+                        current_line_width += char_width;
+                    }
                 }
             }
-            
-            current_word_width += char_width;
         }
-    }
-    
-    if in_word && current_word_width > 0.0 {
-        if current_line_width + current_word_width > max_width && current_line_width > 0.0 {
-            lines += 1;
-        }
-        current_line_width += current_word_width;
-    }
-    
-    if current_line_width > 0.0 {
-        lines += 1;
-    }
-    
-    if lines == 0 {
-        lines = 1;
     }
     
     let total_height = lines as f32 * line_height;
