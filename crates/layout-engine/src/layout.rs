@@ -1200,6 +1200,7 @@ impl LayoutEngine {
 
         let float_height = left_float_max_y.max(right_float_max_y) - containing_block.y;
         let content_height = (y - (containing_block.y + resolved_padding.top)) - prev_margin_bottom;
+        
         let height = if layout_box.dimensions.height != 0.0 {
             body_height
         } else {
