@@ -1297,45 +1297,48 @@ impl LayoutEngine {
         let tag_lower = tag_name.to_lowercase();
         
         match tag_lower.as_str() {
+            "head" | "style" | "script" | "meta" | "link" | "title" | "base" | "noscript" => {
+                style.insert("display".to_string(), "none".to_string());
+            }
             "span" | "a" | "em" | "strong" | "b" | "i" | "u" | "small" | "big" | "sub" | "sup" => {
                 style.insert("display".to_string(), "inline".to_string());
             }
             "div" | "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "li" | "form" | "header" | "footer" | "section" | "article" | "nav" | "aside" | "main" => {
                 style.insert("display".to_string(), "block".to_string());
-            }
+            },
             "ul" | "ol" => {
                 style.insert("display".to_string(), "block".to_string());
                 style.properties.entry("margin-top".to_string()).or_insert_with(|| "16px".to_string());
                 style.properties.entry("margin-bottom".to_string()).or_insert_with(|| "16px".to_string());
                 style.properties.entry("padding-left".to_string()).or_insert_with(|| "40px".to_string());
-            }
+            },
             "pre" => {
                 style.insert("display".to_string(), "block".to_string());
                 style.properties.entry("white-space".to_string()).or_insert_with(|| "pre".to_string());
                 style.properties.entry("font-family".to_string()).or_insert_with(|| "monospace".to_string());
                 style.properties.entry("margin".to_string()).or_insert_with(|| "1em 0".to_string());
-            }
+            },
             "table" => {
                 style.insert("display".to_string(), "table".to_string());
-            }
+            },
             "tr" => {
                 style.insert("display".to_string(), "table-row".to_string());
-            }
+            },
             "td" | "th" => {
                 style.insert("display".to_string(), "table-cell".to_string());
-            }
+            },
             "thead" => {
                 style.insert("display".to_string(), "table-header-group".to_string());
-            }
+            },
             "tbody" => {
                 style.insert("display".to_string(), "table-row-group".to_string());
-            }
+            },
             "tfoot" => {
                 style.insert("display".to_string(), "table-footer-group".to_string());
-            }
+            },
             "caption" => {
                 style.insert("display".to_string(), "table-caption".to_string());
-            }
+            },
             _ => {}
         }
     }
