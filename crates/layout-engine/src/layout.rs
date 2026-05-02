@@ -1070,7 +1070,7 @@ impl LayoutEngine {
         layout_box.content_rect.y = containing_block.y;
         layout_box.content_rect.width = width;
         
-        let resolved_padding = self.resolve_edge_percentages(layout_box.dimensions.padding, containing_block.width);
+        let resolved_padding = self.resolve_edge_percentages(layout_box.dimensions.padding, width);
         
         let content_x = containing_block.x + resolved_padding.left;
         let content_width = width - resolved_padding.horizontal();
@@ -1095,7 +1095,7 @@ impl LayoutEngine {
             let child_float = self.get_float(&child.style);
             let child_clear = self.get_clear(&child.style);
             
-            let child_resolved_margin = self.resolve_edge_percentages(child.dimensions.margin, containing_block.width);
+            let child_resolved_margin = self.resolve_edge_percentages(child.dimensions.margin, width);
             
             match child_clear {
                 ClearType::Left | ClearType::Both => {
@@ -2160,11 +2160,11 @@ impl LayoutEngine {
                 if value.ends_with("px") {
                     self.parse_length(value)
                 } else if value == "normal" {
-                    font_size * 1.5
+                    font_size * 1.2
                 } else if let Ok(ratio) = value.parse::<f32>() {
                     font_size * ratio
                 } else {
-                    font_size * 1.5
+                    font_size * 1.2
                 }
             }
             None => font_size * 1.5,

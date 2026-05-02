@@ -710,7 +710,10 @@ fn run_single_test(
             print_bbox_comparison_recursive(browser_body_elem, &engine_layout, 0, tolerance);
             
             let result = compare_all_descendants(browser_body_elem, &engine_layout, tolerance, "");
-            Ok(result.is_ok())
+            match result {
+                Ok(()) => Ok(true),
+                Err(e) => Err(e),
+            }
         }
         None => {
             Err("Could not find body element in browser layout".to_string())
