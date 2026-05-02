@@ -2,6 +2,7 @@ use layout_engine::bbox::{print_element_layout, BoundingBox, ElementLayout};
 use layout_engine::css_parser::CssStylesheet;
 use layout_engine::html_parser::HtmlParser;
 use layout_engine::layout::LayoutEngine;
+use std::collections::HashMap;
 use std::process::{Child, Command};
 use std::thread;
 use std::time::Duration;
@@ -12,6 +13,132 @@ fn get_engine_layout(html: &str, css: &str) -> ElementLayout {
     let engine = LayoutEngine::new(1920.0, 1080.0);
     let layout_box = engine.layout(&document, &stylesheet);
     ElementLayout::from_layout_box(&layout_box)
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct CacheEntry {
+    file_hash: String,
+    layout: SerializableElementLayout,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct SerializableElementLayout {
+    tag_name: String,
+    id: Option<String>,
+    classes: Vec<String>,
+    bounding_box: SerializableBoundingBox,
+    children: Vec<SerializableElementLayout>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct SerializableBoundingBox {
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32,
+}
+
+impl From<&BoundingBox> for SerializableBoundingBox {
+    fn from(bb: &BoundingBox) -> Self {
+        Self {
+            x: bb.x,
+            y: bb.y,
+            width: bb.width,
+            height: bb.height,
+        }
+    }
+}
+
+impl From<&SerializableBoundingBox> for BoundingBox {
+    fn from(sbb: &SerializableBoundingBox) -> Self {
+        Self::new(sbb.x, sbb.y, sbb.width, sbb.height)
+    }
+}
+
+impl From<&ElementLayout> for SerializableElementLayout {
+    fn from(layout: &ElementLayout) -> Self {
+        Self {
+            tag_name: layout.tag_name.clone(),
+            id: layout.id.clone(),
+            classes: layout.classes.clone(),
+            bounding_box: SerializableBoundingBox::from(&layout.bounding_box),
+            children: layout.children.iter().map(SerializableElementLayout::from).collect(),
+        }
+    }
+}
+
+impl From<&SerializableElementLayout> for ElementLayout {
+    fn from(slayout: &SerializableElementLayout) -> Self {
+        let mut layout = Self::new(
+            slayout.tag_name.clone(),
+            slayout.id.clone(),
+            slayout.classes.clone(),
+            BoundingBox::from(&slayout.bounding_box),
+        );
+        layout.children = slayout.children.iter().map(ElementLayout::from).collect();
+        layout
+    }
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct CacheData {
+    entries: HashMap<String, CacheEntry>,
+}
+
+impl CacheData {
+    fn new() -> Self {
+        Self {
+            entries: HashMap::new(),
+        }
+    }
+    
+    fn load(path: &std::path::Path) -> Self {
+        if path.exists() {
+            if let Ok(content) = std::fs::read_to_string(path) {
+                if let Ok(cache) = serde_json::from_str(&content) {
+                    return cache;
+                }
+            }
+        }
+        Self::new()
+    }
+    
+    fn save(&self, path: &std::path::Path) {
+        if let Ok(content) = serde_json::to_string_pretty(self) {
+            let _ = std::fs::write(path, content);
+        }
+    }
+    
+    fn get(&self, file_name: &str, file_hash: &str) -> Option<ElementLayout> {
+        if let Some(entry) = self.entries.get(file_name) {
+            if entry.file_hash == file_hash {
+                return Some(ElementLayout::from(&entry.layout));
+            }
+        }
+        None
+    }
+    
+    fn set(&mut self, file_name: String, file_hash: String, layout: &ElementLayout) {
+        self.entries.insert(file_name, CacheEntry {
+            file_hash,
+            layout: SerializableElementLayout::from(layout),
+        });
+    }
+}
+
+fn compute_file_hash(content: &str) -> String {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+    
+    let mut hasher = DefaultHasher::new();
+    content.hash(&mut hasher);
+    format!("{:x}", hasher.finish())
+}
+
+fn get_cache_path() -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join(".browser_cache.json")
 }
 
 struct ChromeDriverManager {
@@ -528,15 +655,22 @@ fn get_test_html_files() -> Vec<std::path::PathBuf> {
     html_files
 }
 
-fn run_single_test(html_path: &std::path::Path, driver_manager: &mut ChromeDriverManager) -> Result<(), String> {
-    let file_name = html_path.file_name().unwrap().to_string_lossy();
+fn run_single_test(
+    html_path: &std::path::Path,
+    driver_manager: &mut ChromeDriverManager,
+    cache: &mut CacheData,
+) -> Result<bool, String> {
+    let file_name = html_path.file_name().unwrap().to_string_lossy().to_string();
+    let file_name_str = file_name.as_str();
     
     println!("\n========================================");
     println!("  Testing: {}", file_name);
     println!("========================================\n");
 
     let (html, css) = load_html_file(html_path);
-    println!("HTML loaded ({} bytes)", html.len());
+    let file_hash = compute_file_hash(&html);
+    
+    println!("HTML loaded ({} bytes), hash: {}", html.len(), &file_hash[..8]);
     println!("CSS extracted ({} bytes)\n", css.len());
 
     println!("--- Step 1: Computing Engine Layout ---\n");
@@ -544,14 +678,25 @@ fn run_single_test(html_path: &std::path::Path, driver_manager: &mut ChromeDrive
     println!("Engine layout computed successfully!");
     print_element_layout(&engine_layout, 0);
 
-    if driver_manager.process.is_none() {
-        driver_manager.start()?;
-    }
+    let browser_layout = if let Some(cached_layout) = cache.get(file_name_str, &file_hash) {
+        println!("\n--- Step 2: Using Cached Browser Layout ---\n");
+        println!("Cache hit! Using cached browser layout.");
+        cached_layout
+    } else {
+        println!("\n--- Step 2: Getting Browser Layout (Selenium) ---\n");
+        
+        if driver_manager.process.is_none() {
+            driver_manager.start()?;
+        }
 
-    println!("\n--- Step 2: Getting Browser Layout ---\n");
-
-    let browser_layout = run_selenium_test(&html, &css)?;
-    println!("Browser layout obtained successfully!");
+        let layout = run_selenium_test(&html, &css)?;
+        println!("Browser layout obtained successfully!");
+        
+        cache.set(file_name, file_hash, &layout);
+        
+        layout
+    };
+    
     print_element_layout(&browser_layout, 0);
 
     println!("\n--- Step 3: Comparing Layouts ---\n");
@@ -564,7 +709,8 @@ fn run_single_test(html_path: &std::path::Path, driver_manager: &mut ChromeDrive
             println!("Comparing all elements from body (tolerance: {}):\n", tolerance);
             print_bbox_comparison_recursive(browser_body_elem, &engine_layout, 0, tolerance);
             
-            compare_all_descendants(browser_body_elem, &engine_layout, tolerance, "")
+            let result = compare_all_descendants(browser_body_elem, &engine_layout, tolerance, "");
+            Ok(result.is_ok())
         }
         None => {
             Err("Could not find body element in browser layout".to_string())
@@ -586,19 +732,41 @@ fn test_all_html_files() {
     println!("  Found {} test file(s)", html_files.len());
     println!("========================================");
 
+    let cache_path = get_cache_path();
+    let mut cache = CacheData::load(&cache_path);
     let mut driver_manager = ChromeDriverManager::new();
     let mut passed = 0;
     let mut failed = 0;
     let mut results = Vec::new();
+    let mut needs_selenium = false;
+
+    for html_path in &html_files {
+        let file_name = html_path.file_name().unwrap().to_string_lossy().to_string();
+        let (html, _) = load_html_file(html_path);
+        let file_hash = compute_file_hash(&html);
+        
+        if cache.get(&file_name, &file_hash).is_none() {
+            needs_selenium = true;
+        }
+    }
+
+    if needs_selenium {
+        driver_manager.start().expect("Failed to start ChromeDriver");
+    }
 
     for html_path in &html_files {
         let file_name = html_path.file_name().unwrap().to_string_lossy().to_string();
         
-        match run_single_test(html_path, &mut driver_manager) {
-            Ok(()) => {
+        match run_single_test(html_path, &mut driver_manager, &mut cache) {
+            Ok(true) => {
                 println!("\n[PASS] {}", file_name);
                 passed += 1;
                 results.push((file_name, true, None));
+            }
+            Ok(false) => {
+                println!("\n[FAIL] {}", file_name);
+                failed += 1;
+                results.push((file_name, false, Some("Layout mismatch".to_string())));
             }
             Err(e) => {
                 println!("\n[FAIL] {}: {}", file_name, e);
@@ -608,7 +776,12 @@ fn test_all_html_files() {
         }
     }
 
-    driver_manager.stop();
+    if needs_selenium {
+        driver_manager.stop();
+    }
+    
+    cache.save(&cache_path);
+    println!("\nCache saved to: {:?}", cache_path);
 
     println!("\n========================================");
     println!("  Test Summary");
