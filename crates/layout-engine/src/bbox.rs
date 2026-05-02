@@ -129,7 +129,12 @@ impl ElementLayout {
         };
 
         let transformed_rect = layout_box.dimensions.transform.apply_to_rect(&layout_box.content_rect);
-        let bounding_box = BoundingBox::from_rect(&transformed_rect);
+        let bounding_box = BoundingBox::new(
+            transformed_rect.x,
+            transformed_rect.y,
+            layout_box.content_rect.width,
+            layout_box.content_rect.height,
+        );
 
         let children: Vec<ElementLayout> = layout_box
             .children
