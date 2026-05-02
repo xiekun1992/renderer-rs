@@ -2886,15 +2886,41 @@ impl LayoutEngine {
                 }
                 
                 let vertical_align = self.get_vertical_align(&child.style);
-                if vertical_align != VerticalAlign::Baseline {
-                    continue;
+                let child_height = child.content_rect.height;
+                let line_height = line_info.line_height;
+                let line_y = line_info.line_y;
+                let max_baseline = line_info.max_baseline;
+                
+                let font_size = self.get_font_size(&layout_box.style);
+                let text_height = font_size;
+                let text_top_offset = (line_height - text_height) / 2.0;
+                let text_bottom_offset = text_top_offset + text_height;
+                
+                match vertical_align {
+                    VerticalAlign::Baseline => {
+                        let child_padding_top = self.resolve_percentage(child.dimensions.padding.top, containing_block.width);
+                        let child_baseline = child_padding_top + 16.0;
+                        let baseline_diff = max_baseline - child_baseline;
+                        child.content_rect.y += baseline_diff;
+                    }
+                    VerticalAlign::Top => {
+                        child.content_rect.y = line_y;
+                    }
+                    VerticalAlign::Middle => {
+                        let offset = (line_height - child_height) / 2.0;
+                        child.content_rect.y = line_y + offset;
+                    }
+                    VerticalAlign::Bottom => {
+                        child.content_rect.y = line_y + line_height - child_height;
+                    }
+                    VerticalAlign::TextTop => {
+                        child.content_rect.y = line_y + text_top_offset;
+                    }
+                    VerticalAlign::TextBottom => {
+                        child.content_rect.y = line_y + text_bottom_offset - child_height;
+                    }
+                    _ => {}
                 }
-                
-                let child_padding_top = self.resolve_percentage(child.dimensions.padding.top, containing_block.width);
-                let child_baseline = child_padding_top + 16.0;
-                let baseline_diff = line_info.max_baseline - child_baseline;
-                
-                child.content_rect.y += baseline_diff;
             }
         }
 

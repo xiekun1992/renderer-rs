@@ -1,0 +1,1 @@
+.browser_cache.json在tests目录下的html没有变更的情况下不要删除
