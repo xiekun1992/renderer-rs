@@ -267,10 +267,10 @@ impl Transform {
         let min_y = transformed_corners.iter().map(|(_, y)| *y).fold(f32::INFINITY, f32::min);
         let max_y = transformed_corners.iter().map(|(_, y)| *y).fold(f32::NEG_INFINITY, f32::max);
         
-        let new_x = (min_x + max_x) / 2.0 - rect.width / 2.0;
-        let new_y = (min_y + max_y) / 2.0 - rect.height / 2.0;
+        let new_width = max_x - min_x;
+        let new_height = max_y - min_y;
         
-        Rect::new(new_x, new_y, rect.width, rect.height)
+        Rect::new(min_x, min_y, new_width, new_height)
     }
 }
 
