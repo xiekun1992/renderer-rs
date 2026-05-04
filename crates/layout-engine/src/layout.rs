@@ -1138,9 +1138,23 @@ impl LayoutEngine {
                 }
             }
             
+            let child_margin_top = child_resolved_margin.top;
+            let child_margin_bottom = child_resolved_margin.bottom;
+            let collapsed_margin = if child_float == FloatType::None {
+                child_margin_top.max(prev_margin_bottom)
+            } else {
+                child_margin_top
+            };
+            let margin_adjustment = if child_float == FloatType::None {
+                collapsed_margin - prev_margin_bottom
+            } else {
+                0.0
+            };
+            let child_y = y + margin_adjustment;
+            
             let child_containing_block = Rect::new(
                 adjusted_x,
-                y,
+                child_y,
                 adjusted_width,
                 body_height,
             );
@@ -1150,14 +1164,14 @@ impl LayoutEngine {
             match child_float {
                 FloatType::Left => {
                     child.content_rect.x = left_float_x + child_resolved_margin.left;
-                    child.content_rect.y = y + child_resolved_margin.top;
+                    child.content_rect.y = child_y;
                     left_float_x = child.content_rect.x + child.content_rect.width + child_resolved_margin.right;
                     left_float_max_y = child.content_rect.y + child.content_rect.height + child_resolved_margin.bottom;
                 }
                 FloatType::Right => {
                     let right_x = content_x + content_width - child.content_rect.width - child_resolved_margin.right;
                     child.content_rect.x = right_x;
-                    child.content_rect.y = y + child_resolved_margin.top;
+                    child.content_rect.y = child_y;
                     right_float_x = child.content_rect.x - child_resolved_margin.left;
                     right_float_max_y = child.content_rect.y + child.content_rect.height + child_resolved_margin.bottom;
                 }
@@ -1184,13 +1198,7 @@ impl LayoutEngine {
                     
                     child.content_rect.x = child_x;
                     child.content_rect.width = child_width;
-                    
-                    let child_margin_top = child_resolved_margin.top;
-                    let child_margin_bottom = child_resolved_margin.bottom;
-                    let collapsed_margin = child_margin_top.max(prev_margin_bottom);
-                    
-                    let margin_adjustment = collapsed_margin - prev_margin_bottom;
-                    child.content_rect.y = y + margin_adjustment;
+                    child.content_rect.y = child_y;
                     
                     y = child.content_rect.y + child.content_rect.height + child_margin_bottom;
                     prev_margin_bottom = child_margin_bottom;
@@ -1201,11 +1209,20 @@ impl LayoutEngine {
         let float_height = left_float_max_y.max(right_float_max_y) - containing_block.y;
         let content_height = (y - (containing_block.y + resolved_padding.top)) - prev_margin_bottom;
         
+        eprintln!("y={}, containing_block.y={}, padding.top={}, prev_margin_bottom={}", 
+                 y, containing_block.y, resolved_padding.top, prev_margin_bottom);
+        eprintln!("content_height={}, float_height={}, padding.vertical()={}", 
+                 content_height, float_height, resolved_padding.vertical());
+        eprintln!("body_height={}, dimensions.height={}", body_height, layout_box.dimensions.height);
+        
         let height = if layout_box.dimensions.height != 0.0 {
             body_height
         } else {
             content_height.max(float_height).max(0.0) + resolved_padding.vertical()
         };
+
+        eprintln!("final height={}", height);
+        eprintln!("=== layout_body END ===");
 
         layout_box.content_rect.height = height;
     }
@@ -2682,7 +2699,7 @@ impl LayoutEngine {
         let padding_bottom = resolved_padding.bottom;
 
         let content_start_x = containing_block.x + margin_left + padding_left + layout_box.dimensions.border.left;
-        let start_y = containing_block.y + margin_top;
+        let start_y = containing_block.y;
         let mut y = start_y + padding_top + layout_box.dimensions.border.top;
         
         let parent_height = if layout_box.dimensions.height != 0.0 {
