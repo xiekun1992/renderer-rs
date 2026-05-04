@@ -3,6 +3,7 @@ use crate::shader::ortho;
 use crate::text_renderer::{TextRenderer, load_system_font};
 use glfw::Context;
 use layout_engine::layout::{LayoutBox, BoxType};
+use layout_engine::Color;
 use std::sync::mpsc::Receiver;
 
 pub struct LayoutRenderer {
@@ -109,7 +110,7 @@ impl LayoutRenderer {
                     let rect = &layout_box.content_rect;
                     let color = self.get_text_color(layout_box);
                     let font_size = self.get_font_size(layout_box);
-                    let baseline_y = rect.y + rect.height - font_size * 0.2;
+                    let baseline_y = rect.y + rect.height / 2.0;
                     text_renderer.render_text(&text, rect.x, baseline_y, 1.0, color);
                 }
             }
@@ -139,12 +140,12 @@ impl LayoutRenderer {
 
     fn get_background_color(&self, layout_box: &LayoutBox) -> Option<[f32; 4]> {
         if let Some(bg) = layout_box.style.get("background-color") {
-            self.parse_color(bg)
+            Color::parse(bg).map(|c| c.to_array())
         } else if let Some(bg) = layout_box.style.get("background") {
             let parts: Vec<&str> = bg.split_whitespace().collect();
             for part in parts {
-                if let Some(color) = self.parse_color(part) {
-                    return Some(color);
+                if let Some(color) = Color::parse(part) {
+                    return Some(color.to_array());
                 }
             }
             None
@@ -157,13 +158,13 @@ impl LayoutRenderer {
         if let Some(border) = layout_box.style.get("border") {
             let parts: Vec<&str> = border.split_whitespace().collect();
             for part in parts {
-                if let Some(color) = self.parse_color(part) {
-                    return Some(color);
+                if let Some(color) = Color::parse(part) {
+                    return Some(color.to_array());
                 }
             }
         }
         if let Some(color) = layout_box.style.get("border-color") {
-            self.parse_color(color)
+            Color::parse(color).map(|c| c.to_array())
         } else {
             None
         }
@@ -183,82 +184,9 @@ impl LayoutRenderer {
 
     fn get_text_color(&self, layout_box: &LayoutBox) -> [f32; 4] {
         if let Some(color) = layout_box.style.get("color") {
-            self.parse_color(color).unwrap_or([0.0, 0.0, 0.0, 1.0])
+            Color::parse(color).map(|c| c.to_array()).unwrap_or([0.0, 0.0, 0.0, 1.0])
         } else {
             [0.0, 0.0, 0.0, 1.0]
-        }
-    }
-
-    fn parse_color(&self, value: &str) -> Option<[f32; 4]> {
-        let value = value.trim();
-        
-        if value == "transparent" {
-            return Some([0.0, 0.0, 0.0, 0.0]);
-        }
-
-        if value.starts_with('#') {
-            let hex = value.trim_start_matches('#');
-            match hex.len() {
-                6 => {
-                    let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
-                    let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
-                    let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
-                    return Some([r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, 1.0]);
-                }
-                8 => {
-                    let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
-                    let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
-                    let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
-                    let a = u8::from_str_radix(&hex[6..8], 16).ok()?;
-                    return Some([r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, a as f32 / 255.0]);
-                }
-                3 => {
-                    let r = u8::from_str_radix(&hex[0..1].repeat(2), 16).ok()?;
-                    let g = u8::from_str_radix(&hex[1..2].repeat(2), 16).ok()?;
-                    let b = u8::from_str_radix(&hex[2..3].repeat(2), 16).ok()?;
-                    return Some([r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, 1.0]);
-                }
-                _ => {}
-            }
-        }
-
-        if value.starts_with("rgb(") || value.starts_with("rgba(") {
-            let is_rgba = value.starts_with("rgba(");
-            let inner = value.trim_start_matches("rgb(").trim_start_matches("rgba(");
-            let inner = inner.trim_end_matches(')');
-            let parts: Vec<&str> = inner.split(',').collect();
-            
-            if is_rgba && parts.len() == 4 {
-                let r: f32 = parts[0].trim().parse().ok()?;
-                let g: f32 = parts[1].trim().parse().ok()?;
-                let b: f32 = parts[2].trim().parse().ok()?;
-                let a: f32 = parts[3].trim().parse().ok()?;
-                return Some([r / 255.0, g / 255.0, b / 255.0, a]);
-            } else if parts.len() == 3 {
-                let r: f32 = parts[0].trim().parse().ok()?;
-                let g: f32 = parts[1].trim().parse().ok()?;
-                let b: f32 = parts[2].trim().parse().ok()?;
-                return Some([r / 255.0, g / 255.0, b / 255.0, 1.0]);
-            }
-        }
-
-        match value {
-            "black" => Some([0.0, 0.0, 0.0, 1.0]),
-            "white" => Some([1.0, 1.0, 1.0, 1.0]),
-            "red" => Some([1.0, 0.0, 0.0, 1.0]),
-            "green" => Some([0.0, 0.5, 0.0, 1.0]),
-            "blue" => Some([0.0, 0.0, 1.0, 1.0]),
-            "yellow" => Some([1.0, 1.0, 0.0, 1.0]),
-            "cyan" => Some([0.0, 1.0, 1.0, 1.0]),
-            "magenta" => Some([1.0, 0.0, 1.0, 1.0]),
-            "gray" | "grey" => Some([0.5, 0.5, 0.5, 1.0]),
-            "lightgray" | "lightgrey" => Some([0.83, 0.83, 0.83, 1.0]),
-            "darkgray" | "darkgrey" => Some([0.66, 0.66, 0.66, 1.0]),
-            "orange" => Some([1.0, 0.65, 0.0, 1.0]),
-            "pink" => Some([1.0, 0.75, 0.8, 1.0]),
-            "purple" => Some([0.5, 0.0, 0.5, 1.0]),
-            "brown" => Some([0.65, 0.16, 0.16, 1.0]),
-            _ => None,
         }
     }
 
