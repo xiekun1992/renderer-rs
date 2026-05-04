@@ -108,17 +108,31 @@ impl LayoutRenderer {
                 if !text.trim().is_empty() {
                     let rect = &layout_box.content_rect;
                     let color = self.get_text_color(layout_box);
-                    text_renderer.render_text(&text, rect.x, rect.y + rect.height - 4.0, 1.0, color);
+                    let font_size = self.get_font_size(layout_box);
+                    let baseline_y = rect.y + rect.height - font_size * 0.2;
+                    text_renderer.render_text(&text, rect.x, baseline_y, 1.0, color);
                 }
             }
         }
     }
 
+    fn get_font_size(&self, layout_box: &LayoutBox) -> f32 {
+        if let Some(size) = layout_box.style.get("font-size") {
+            if size.ends_with("px") {
+                size.trim_end_matches("px").parse().unwrap_or(16.0)
+            } else if let Ok(size_num) = size.parse::<f32>() {
+                size_num
+            } else {
+                16.0
+            }
+        } else {
+            16.0
+        }
+    }
+
     fn get_text_content(&self, layout_box: &LayoutBox) -> String {
         match &layout_box.box_type {
-            BoxType::AnonymousBlock { text: _ } => {
-                layout_box.style.get("content").unwrap_or(&String::new()).clone()
-            }
+            BoxType::AnonymousBlock { text } => text.clone(),
             _ => String::new(),
         }
     }

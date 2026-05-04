@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            width: 800px;
+            height: 600px;
+            background-color: #1a1a2e;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .main-content {
+            flex: 1;
+            background: #16213e;
+            padding: 25px;
+            border-radius: 8px;
+            color: #e8e8e8;
+        }
+        
+        .sidebar {
+            width: 200px;
+            background: #0f3460;
+            padding: 20px;
+            border-radius: 8px;
+            color: #fff;
+        }
+        
+        .sidebar h3 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #e94560;
+        }
+        
+        .sidebar ul {
+            list-style: none;
+            line-height: 2;
+        }
+        
+        .section-title {
+            font-size: 24px;
+            color: #00d9ff;
+            margin-bottom: 15px;
+            border-left: 4px solid #e94560;
+            padding-left: 12px;
+        }
+        
+        .text-paragraph {
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            text-align: justify;
+        }
+        
+        .highlight-box {
+            background: #e94560;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            margin: 15px 0;
+            text-align: center;
+        }
+        
+        .code-snippet {
+            background: #0a0a23;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 13px;
+            color: #00ff88;
+            margin-top: 15px;
+        }
+        
+        .footer {
+            margin-top: 20px;
+            background: #0f3460;
+            color: #aaa;
+            padding: 15px;
+            text-align: center;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Font Rendering Test</h1>
+        <p>Testing text rendering with layout engine</p>
+    </div>
+    
+    <div class="content">
+        <div class="main-content">
+            <h2 class="section-title">Introduction</h2>
+            <p class="text-paragraph">
+                This is a test of the font rendering engine. The system should correctly 
+                render various text styles, sizes, and colors with proper alignment.
+                Text rendering is one of the most important features of any browser engine.
+            </p>
+            
+            <div class="highlight-box">
+                ⚡ Important: Font metrics are calculated precisely!
+            </div>
+            
+            <h2 class="section-title">Technical Details</h2>
+            <p class="text-paragraph">
+                The rendering pipeline includes HTML parsing, CSS style computation, 
+                layout calculation, and finally the actual drawing to screen using OpenGL.
+                Each step is carefully optimized for performance.
+            </p>
+            
+            <div class="code-snippet">
+fn render_text(text: &str, x: f32, y: f32) {
+    let metrics = measure_text(text);
+    draw_glyphs(&metrics, x, y);
+}
+            </div>
+        </div>
+        
+        <div class="sidebar">
+            <h3>Navigation</h3>
+            <ul>
+                <li>• Home</li>
+                <li>• About</li>
+                <li>• Services</li>
+                <li>• Contact</li>
+            </ul>
+            
+            <h3 style="margin-top: 30px;">Links</h3>
+            <ul>
+                <li>• GitHub</li>
+                <li>• Docs</li>
+                <li>• API</li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="footer">
+        © 2024 Renderer Engine Demo | Built with Rust & OpenGL
+    </div>
+</body>
+</html>

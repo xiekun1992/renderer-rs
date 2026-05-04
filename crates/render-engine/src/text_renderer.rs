@@ -229,20 +229,18 @@ impl TextRenderer {
             if let Some(glyph) = self.atlas.get_glyph(c) {
                 if glyph.size.0 > 0.0 && glyph.size.1 > 0.0 {
                     let xpos = cursor_x + glyph.bearing.0 * scale;
-                    let y_top = y + glyph.bearing.1 * scale;
-                    let y_bottom = y + glyph.bounds_min_y * scale;
-
                     let width = glyph.size.0 * scale;
+                    let height = glyph.size.1 * scale;
 
                     let x0 = xpos;
-                    let y0 = y_bottom;
+                    let y0 = y - glyph.bearing.1 * scale;
                     let x1 = xpos + width;
-                    let y1 = y_top;
+                    let y1 = y + (-glyph.bounds_min_y) * scale;
 
                     let u0 = glyph.uv.min.x;
-                    let v0 = glyph.uv.max.y;
+                    let v0 = glyph.uv.min.y;
                     let u1 = glyph.uv.max.x;
-                    let v1 = glyph.uv.min.y;
+                    let v1 = glyph.uv.max.y;
 
                     vertices.extend_from_slice(&[
                         x0, y0, u0, v0,

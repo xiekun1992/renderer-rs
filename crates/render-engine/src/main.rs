@@ -5,7 +5,7 @@ use render_engine::{GlWindow, LayoutRenderer};
 use std::time::Duration;
 use std::fs;
 
-const HTML_FILE_PATH: &str = r"c:\Users\x\Documents\trae_projects\font-rs\crates\layout-engine\tests\test_render_layout.html";
+const HTML_FILE_PATH: &str = "/home/efsz/Documents/trae_projects/renderer-rs/crates/layout-engine/tests/test_text_layout.html";
 
 fn extract_css(html: &str) -> String {
     let mut css = String::new();
