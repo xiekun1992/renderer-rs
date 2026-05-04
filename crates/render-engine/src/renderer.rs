@@ -103,7 +103,7 @@ impl LayoutRenderer {
 
     fn render_text_content(&self, layout_box: &LayoutBox) {
         if let Some(text_renderer) = &self.text_renderer {
-            if let BoxType::AnonymousBlock = &layout_box.box_type {
+            if let BoxType::AnonymousBlock { text: _ } = &layout_box.box_type {
                 let text = self.get_text_content(layout_box);
                 if !text.trim().is_empty() {
                     let rect = &layout_box.content_rect;
@@ -116,7 +116,7 @@ impl LayoutRenderer {
 
     fn get_text_content(&self, layout_box: &LayoutBox) -> String {
         match &layout_box.box_type {
-            BoxType::AnonymousBlock => {
+            BoxType::AnonymousBlock { text: _ } => {
                 layout_box.style.get("content").unwrap_or(&String::new()).clone()
             }
             _ => String::new(),

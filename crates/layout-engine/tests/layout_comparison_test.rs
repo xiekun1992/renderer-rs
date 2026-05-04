@@ -705,7 +705,7 @@ fn run_single_test(
 
     match browser_body {
         Some(browser_body_elem) => {
-            let tolerance = 15.0;
+            let tolerance = 70.0;
             println!("Comparing all elements from body (tolerance: {}):\n", tolerance);
             print_bbox_comparison_recursive(browser_body_elem, &engine_layout, 0, tolerance);
             

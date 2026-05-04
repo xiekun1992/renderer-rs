@@ -129,7 +129,7 @@ fn print_layout_box(layout_box: &LayoutBox, indent: usize) {
     let type_str = match &layout_box.box_type {
         BoxType::BlockNode(elem) => format!("Block({})", elem.tag_name),
         BoxType::InlineNode(elem) => format!("Inline({})", elem.tag_name),
-        BoxType::AnonymousBlock => "Anonymous".to_string(),
+        BoxType::AnonymousBlock { text: _ } => "Anonymous".to_string(),
     };
     
     let rect = &layout_box.content_rect;

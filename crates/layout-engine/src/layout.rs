@@ -1207,7 +1207,7 @@ impl LayoutEngine {
         }
 
         let float_height = left_float_max_y.max(right_float_max_y) - containing_block.y;
-        let content_height = (y - (containing_block.y + resolved_padding.top)) - prev_margin_bottom;
+        let content_height = (y - (containing_block.y + resolved_padding.top)).max(0.0);
         
         eprintln!("y={}, containing_block.y={}, padding.top={}, prev_margin_bottom={}", 
                  y, containing_block.y, resolved_padding.top, prev_margin_bottom);
@@ -4025,11 +4025,9 @@ impl LayoutEngine {
                 - layout_box.dimensions.border.horizontal()
         };
 
-        let content_start_x = containing_block.x + layout_box.dimensions.margin.left
-            + layout_box.dimensions.padding.left
+        let content_start_x = containing_block.x + layout_box.dimensions.padding.left
             + layout_box.dimensions.border.left;
-        let content_start_y = containing_block.y + layout_box.dimensions.margin.top
-            + layout_box.dimensions.padding.top
+        let content_start_y = containing_block.y + layout_box.dimensions.padding.top
             + layout_box.dimensions.border.top;
 
         let num_columns = if template_columns.is_empty() { 1 } else { template_columns.len() };
@@ -4278,11 +4276,9 @@ impl LayoutEngine {
                 - layout_box.dimensions.border.horizontal()
         };
 
-        let content_start_x = containing_block.x + layout_box.dimensions.margin.left
-            + layout_box.dimensions.padding.left
+        let content_start_x = containing_block.x + layout_box.dimensions.padding.left
             + layout_box.dimensions.border.left;
-        let content_start_y = containing_block.y + layout_box.dimensions.margin.top
-            + layout_box.dimensions.padding.top
+        let content_start_y = containing_block.y + layout_box.dimensions.padding.top
             + layout_box.dimensions.border.top;
 
         struct TableRowInfo {
@@ -4643,11 +4639,9 @@ impl LayoutEngine {
         let total_gap_width = column_gap * (num_columns - 1) as f32;
         let column_width = (content_width - total_gap_width) / num_columns as f32;
 
-        let content_start_x = containing_block.x + layout_box.dimensions.margin.left
-            + layout_box.dimensions.padding.left
+        let content_start_x = containing_block.x + layout_box.dimensions.padding.left
             + layout_box.dimensions.border.left;
-        let content_start_y = containing_block.y + layout_box.dimensions.margin.top
-            + layout_box.dimensions.padding.top
+        let content_start_y = containing_block.y + layout_box.dimensions.padding.top
             + layout_box.dimensions.border.top;
 
         let non_text_children: Vec<usize> = layout_box.children.iter()
