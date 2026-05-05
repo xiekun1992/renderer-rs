@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            width: 800px;
+            height: 600px;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            background-color: white;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        
+        th {
+            background-color: #2196f3;
+            color: white;
+            font-weight: bold;
+        }
+        
+        tr:nth-child(even) {
+            background-color: #f5f5f5;
+        }
+        
+        tr:hover {
+            background-color: #e3f2fd;
+        }
+        
+        .table-with-caption {
+            caption-side: bottom;
+            font-style: italic;
+            color: #666;
+            margin-top: 10px;
+        }
+        
+        .colspan-row {
+            background-color: #fff3e0;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .rowspan-cell {
+            background-color: #e8f5e9;
+            vertical-align: middle;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>Table Layout Advanced Test</h1>
+    
+    <h2>Basic Table with Styling</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Age</th>
+                <th>City</th>
+                <th>Occupation</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Alice Johnson</td>
+                <td>28</td>
+                <td>New York</td>
+                <td>Engineer</td>
+            </tr>
+            <tr>
+                <td>Bob Smith</td>
+                <td>34</td>
+                <td>Los Angeles</td>
+                <td>Designer</td>
+            </tr>
+            <tr>
+                <td>Carol Williams</td>
+                <td>42</td>
+                <td>Chicago</td>
+                <td>Manager</td>
+            </tr>
+            <tr>
+                <td>David Brown</td>
+                <td>25</td>
+                <td>Houston</td>
+                <td>Developer</td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <h2>Table with Colspan and Rowspan</h2>
+    <table class="table-with-caption">
+        <caption>Employee Performance Summary</caption>
+        <thead>
+            <tr>
+                <th>Department</th>
+                <th colspan="3">Q1 - Q4 Performance</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td rowspan="3" class="rowspan-cell">Engineering</td>
+                <td>95%</td>
+                <td>92%</td>
+                <td>98%</td>
+            </tr>
+            <tr>
+                <td>88%</td>
+                <td>91%</td>
+                <td>94%</td>
+            </tr>
+            <tr>
+                <td>96%</td>
+                <td>93%</td>
+                <td>97%</td>
+            </tr>
+            <tr class="colspan-row">
+                <td colspan="4">Average: 93.1%</td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <h2>Table with Complex Structure</h2>
+    <table style="width:auto;">
+        <tr>
+            <th style="background:#4caf50;">Product</th>
+            <th style="background:#4caf50;">Price</th>
+            <th style="background:#4caf50;">Stock</th>
+        </tr>
+        <tr>
+            <td>Laptop</td>
+            <td>$999</td>
+            <td style="color:green;">In Stock</td>
+        </tr>
+        <tr>
+            <td>Phone</td>
+            <td>$699</td>
+            <td style="color:red;">Out of Stock</td>
+        </tr>
+        <tr>
+            <td>Tablet</td>
+            <td>$449</td>
+            <td style="color:#ff9800;">Low Stock (3)</td>
+        </tr>
+    </table>
+</body>
+</html>

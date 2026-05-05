@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            width: 800px;
+            height: 600px;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        .flex-container {
+            display: flex;
+            background-color: #f5f5f5;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 2px solid #ddd;
+            min-height: 80px;
+        }
+        
+        .flex-item {
+            width: 80px;
+            height: 50px;
+            background-color: #2196f3;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin: 5px;
+        }
+        
+        .space-between {
+            justify-content: space-between;
+        }
+        
+        .space-around {
+            justify-content: space-around;
+        }
+        
+        .space-evenly {
+            justify-content: space-evenly;
+        }
+        
+        .flex-start {
+            justify-content: flex-start;
+        }
+        
+        .flex-end {
+            justify-content: flex-end;
+        }
+        
+        .center-justify {
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>Flexbox Justify Content Test</h1>
+    
+    <h2>Justify Content: Flex Start (Default)</h2>
+    <div class="flex-container flex-start">
+        <div class="flex-item">A</div>
+        <div class="flex-item">B</div>
+        <div class="flex-item">C</div>
+    </div>
+    
+    <h2>Justify Content: Flex End</h2>
+    <div class="flex-container flex-end">
+        <div class="flex-item">X</div>
+        <div class="flex-item">Y</div>
+        <div class="flex-item">Z</div>
+    </div>
+    
+    <h2>Justify Content: Center</h2>
+    <div class="flex-container center-justify">
+        <div class="flex-item" style="background:#4caf50;">1</div>
+        <div class="flex-item" style="background:#4caf50;">2</div>
+        <div class="flex-item" style="background:#4caf50;">3</div>
+    </div>
+    
+    <h2>Justify Content: Space Between</h2>
+    <div class="flex-container space-between">
+        <div class="flex-item" style="background:#ff9800;">Left</div>
+        <div class="flex-item" style="background:#ff9800;">Middle</div>
+        <div class="flex-item" style="background:#ff9800;">Right</div>
+    </div>
+    
+    <h2>Justify Content: Space Around</h2>
+    <div class="flex-container space-around">
+        <div class="flex-item" style="background:#e91e63;">P</div>
+        <div class="flex-item" style="background:#e91e63;">Q</div>
+        <div class="flex-item" style="background:#e91e63;">R</div>
+        <div class="flex-item" style="background:#e91e63;">S</div>
+    </div>
+    
+    <h2>Justify Content: Space Evenly</h2>
+    <div class="flex-container space-evenly">
+        <div class="flex-item" style="background:#9c27b0;">I</div>
+        <div class="flex-item" style="background:#9c27b0;">II</div>
+        <div class="flex-item" style="background:#9c27b0;">III</div>
+        <div class="flex-item" style="background:#9c27b0;">IV</div>
+        <div class="flex-item" style="background:#9c27b0;">V</div>
+    </div>
+</body>
+</html>

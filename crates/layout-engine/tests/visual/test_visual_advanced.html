@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            width: 800px;
+            height: 600px;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .bg-color {
+            background-color: #2196f3;
+            color: white;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .bg-gradient-linear {
+            background: linear-gradient(to right, #ff6b6b, #4ecdc4);
+            color: white;
+            padding: 25px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        
+        .bg-gradient-radial {
+            background: radial-gradient(circle, #667eea, #764ba2);
+            color: white;
+            padding: 30px;
+            margin-bottom: 20px;
+            text-align: center;
+            border-radius: 10px;
+        }
+        
+        .opacity-test {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .opacity-item {
+            width: 120px;
+            height: 100px;
+            background-color: #e91e63;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border-radius: 8px;
+        }
+        
+        .op-100 { opacity: 1.0; }
+        .op-75 { opacity: 0.75; }
+        .op-50 { opacity: 0.5; }
+        .op-25 { opacity: 0.25; }
+        
+        .rgba-bg {
+            background-color: rgba(33, 150, 243, 0.5);
+            border: 2px solid #2196f3;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .visibility-test {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .visible-box {
+            width: 150px;
+            height: 80px;
+            background-color: #4caf50;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .hidden-box {
+            visibility: hidden;
+            width: 150px;
+            height: 80px;
+            background-color: #ff9800;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .cursor-test {
+            display: flex;
+            gap: 20px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 8px;
+        }
+        
+        .cursor-pointer {
+            cursor: pointer;
+            padding: 12px;
+            background-color: #e3f2fd;
+            border-radius: 4px;
+        }
+        
+        .cursor-move {
+            cursor: move;
+            padding: 12px;
+            background-color: #fff3e0;
+            border-radius: 4px;
+        }
+        
+        .cursor-text {
+            cursor: text;
+            padding: 12px;
+            background-color: #e8f5e9;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Visual Effects Advanced Test</h1>
+    
+    <h2>Background Colors</h2>
+    <div class="bg-color">
+        Solid Background Color (#2196f3)
+    </div>
+    
+    <h2>Linear Gradient Background</h2>
+    <div class="bg-gradient-linear">
+        Linear Gradient (Red → Teal)
+    </div>
+    
+    <h2>Radial Gradient Background</h2>
+    <div class="bg-gradient-radial">
+        Radial Gradient (Purple → Blue)
+    </div>
+    
+    <h2>Opacity Variants</h2>
+    <div class="opacity-test">
+        <div class="opacity-item op-100">100%</div>
+        <div class="opacity-item op-75">75%</div>
+        <div class="opacity-item op-50">50%</div>
+        <div class="opacity-item op-25">25%</div>
+    </div>
+    
+    <h2>RGBA Background (Semi-transparent)</h2>
+    <div class="rgba-bg">
+        This has a semi-transparent blue background (alpha=0.5)
+    </div>
+    
+    <h2>Visibility Test</h2>
+    <div class="visibility-test">
+        <div class="visible-box">Visible Element</div>
+        <div class="hidden-box">Hidden but takes space</div>
+        <p style="align-self:center;">The orange box is invisible but still occupies space.</p>
+    </div>
+    
+    <h2>Cursor Styles</h2>
+    <div class="cursor-test">
+        <div class="cursor-pointer">Pointer Cursor</div>
+        <div class="cursor-move">Move Cursor</div>
+        <div class="cursor-text">Text Cursor</div>
+    </div>
+</body>
+</html>

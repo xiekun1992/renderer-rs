@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            width: 800px;
+            height: 600px;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        h1 {
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+        
+        h2 {
+            font-size: 1.5em;
+            margin: 15px 0 10px 0;
+        }
+        
+        h3 {
+            font-size: 1.25em;
+            margin: 10px 0 8px 0;
+        }
+        
+        p {
+            margin: 8px 0;
+            line-height: 1.5;
+        }
+        
+        div {
+            background-color: #f0f0f0;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #333;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .visible {
+            visibility: hidden;
+        }
+        
+        .block-element {
+            display: block;
+            width: 100%;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Block Elements Test</h1>
+    
+    <div class="block-element">
+        <h2>Heading Level 2</h2>
+        <p>This is a paragraph inside a div block element.</p>
+        <p>Block elements take up full width by default.</p>
+    </div>
+    
+    <h2>Normal Flow</h2>
+    <p>Elements flow from top to bottom in normal document flow.</p>
+    
+    <div>
+        <h3>Nested Block</h3>
+        <p>Nested block elements maintain their block behavior.</p>
+    </div>
+    
+    <div class="hidden">This should not be visible (display: none)</div>
+    <div class="visible">This takes space but is invisible (visibility: hidden)</div>
+    
+    <p>Last paragraph to test normal flow continuation.</p>
+</body>
+</html>

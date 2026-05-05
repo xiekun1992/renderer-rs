@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            width: 800px;
+            height: 600px;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        .row-container {
+            display: flex;
+            flex-direction: row;
+            background-color: #e3f2fd;
+            padding: 15px;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+        
+        .row-reverse-container {
+            display: flex;
+            flex-direction: row-reverse;
+            background-color: #fff3e0;
+            padding: 15px;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+        
+        .column-container {
+            display: flex;
+            flex-direction: column;
+            background-color: #e8f5e9;
+            padding: 15px;
+            margin-bottom: 20px;
+            gap: 8px;
+            height: 300px;
+        }
+        
+        .column-reverse-container {
+            display: flex;
+            flex-direction: column-reverse;
+            background-color: #fce4ec;
+            padding: 15px;
+            margin-bottom: 20px;
+            gap: 8px;
+            height: 250px;
+        }
+        
+        .direction-item {
+            padding: 12px;
+            background-color: #2196f3;
+            color: white;
+            text-align: center;
+            font-weight: bold;
+            min-width: 100px;
+        }
+        
+        .column-item {
+            padding: 10px;
+            background-color: #4caf50;
+            color: white;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>Flexbox Direction Test</h1>
+    
+    <h2>Flex Direction: Row (Default)</h2>
+    <div class="row-container">
+        <div class="direction-item">A</div>
+        <div class="direction-item">B</div>
+        <div class="direction-item">C</div>
+        <div class="direction-item">D</div>
+    </div>
+    
+    <h2>Flex Direction: Row-Reverse</h2>
+    <div class="row-reverse-container">
+        <div class="direction-item" style="background:#ff9800;">1</div>
+        <div class="direction-item" style="background:#ff9800;">2</div>
+        <div class="direction-item" style="background:#ff9800;">3</div>
+        <div class="direction-item" style="background:#ff9800;">4</div>
+    </div>
+    
+    <h2>Flex Direction: Column</h2>
+    <div class="column-container">
+        <div class="column-item">First (Top)</div>
+        <div class="column-item">Second</div>
+        <div class="column-item">Third</div>
+        <div class="column-item">Fourth</div>
+        <div class="column-item">Fifth (Bottom)</div>
+    </div>
+    
+    <h2>Flex Direction: Column-Reverse</h2>
+    <div class="column-reverse-container">
+        <div class="column-item" style="background:#e91e63;">Item 1</div>
+        <div class="column-item" style="background:#e91e63;">Item 2</div>
+        <div class="column-item" style="background:#e91e63;">Item 3</div>
+    </div>
+</body>
+</html>

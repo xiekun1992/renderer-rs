@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            width: 800px;
+            height: 600px;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        .flex-wrap-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            background-color: #f0f0f0;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .flex-item {
+            width: 200px;
+            height: 80px;
+            background-color: #4caf50;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .nowrap-container {
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            background-color: #e3f2fd;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .nowrap-item {
+            min-width: 250px;
+            height: 60px;
+            background-color: #2196f3;
+            color: white;
+            margin-right: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .wrap-reverse-container {
+            display: flex;
+            flex-wrap: wrap-reverse;
+            gap: 15px;
+            background-color: #fff3e0;
+            padding: 20px;
+            min-height: 200px;
+        }
+        
+        .reverse-item {
+            width: 180px;
+            height: 70px;
+            background-color: #ff9800;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>Flexbox Flex-Wrap Test</h1>
+    
+    <h2>Flex Wrap: Wrap (Default)</h2>
+    <div class="flex-wrap-container">
+        <div class="flex-item">Item 1</div>
+        <div class="flex-item">Item 2</div>
+        <div class="flex-item">Item 3</div>
+        <div class="flex-item">Item 4</div>
+        <div class="flex-item">Item 5</div>
+        <div class="flex-item">Item 6</div>
+    </div>
+    
+    <h2>Flex Wrap: NoWrap (Horizontal Scroll)</h2>
+    <div class="nowrap-container">
+        <div class="nowrap-item">Long Item A</div>
+        <div class="nowrap-item">Long Item B</div>
+        <div class="nowrap-item">Long Item C</div>
+        <div class="nowrap-item">Long Item D</div>
+    </div>
+    
+    <h2>Flex Wrap: Wrap-Reverse</h2>
+    <div class="wrap-reverse-container">
+        <div class="reverse-item">Reverse 1</div>
+        <div class="reverse-item">Reverse 2</div>
+        <div class="reverse-item">Reverse 3</div>
+        <div class="reverse-item">Reverse 4</div>
+        <div class="reverse-item">Reverse 5</div>
+    </div>
+</body>
+</html>

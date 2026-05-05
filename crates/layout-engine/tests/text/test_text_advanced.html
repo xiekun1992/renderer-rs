@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            width: 800px;
+            height: 600px;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        .letter-spacing {
+            font-size: 18px;
+            letter-spacing: 3px;
+            background-color: #e3f2fd;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .word-spacing {
+            font-size: 16px;
+            word-spacing: 10px;
+            background-color: #fff3e0;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .text-overflow-container {
+            width: 300px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border: 2px solid #ddd;
+            padding: 10px;
+            margin-bottom: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .text-wrap-normal {
+            width: 250px;
+            word-wrap: normal;
+            background-color: #e8f5e9;
+            padding: 12px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        
+        .text-wrap-break {
+            width: 250px;
+            word-wrap: break-word;
+            background-color: #fce4ec;
+            padding: 12px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        
+        .white-space-pre {
+            white-space: pre;
+            background-color: #e1bee7;
+            padding: 12px;
+            margin-bottom: 15px;
+            font-family: monospace;
+            font-size: 13px;
+        }
+        
+        .white-space-nowrap {
+            white-space: nowrap;
+            background-color: #c5cae9;
+            padding: 10px;
+            margin-bottom: 15px;
+            overflow-x: auto;
+        }
+        
+        .font-weight-test {
+            margin-top: 20px;
+        }
+        
+        .light { font-weight: 300; }
+        .normal { font-weight: 400; }
+        .medium { font-weight: 500; }
+        .bold { font-weight: 700; }
+        .black { font-weight: 900; }
+        
+        .font-style-test {
+            margin-top: 15px;
+        }
+        
+        .italic { font-style: italic; }
+        .oblique { font-style: oblique; }
+    </style>
+</head>
+<body>
+    <h1>Text Typography Advanced Test</h1>
+    
+    <h2>Letter Spacing (3px)</h2>
+    <div class="letter-spacing">
+        This text has increased letter spacing for better readability.
+    </div>
+    
+    <h2>Word Spacing (10px)</h2>
+    <div class="word-spacing">
+        This paragraph demonstrates word spacing between each word.
+    </div>
+    
+    <h2>Text Overflow (Ellipsis)</h2>
+    <div class="text-overflow-container">
+        This is a very long text that should be truncated with ellipsis when it exceeds the container width.
+    </div>
+    
+    <h2>Word Wrap Comparison</h2>
+    <div style="display:flex; gap:15px;">
+        <div style="flex:1;">
+            <strong>Normal Wrap:</strong><br/>
+            <div class="text-wrap-normal">Supercalifragilisticexpialidocious is a very long word.</div>
+        </div>
+        <div style="flex:1;">
+            <strong>Break Word:</strong><br/>
+            <div class="text-wrap-break">Supercalifragilisticexpialidocious is a very long word.</div>
+        </div>
+    </div>
+    
+    <h2>White Space Variants</h2>
+    <div class="white-space-pre">This   preserves
+    multiple     spaces
+    and line breaks.</div>
+    
+    <div class="white-space-nowrap">This text does not wrap to the next line.</div>
+    
+    <h2>Font Weight Variants</h2>
+    <div class="font-weight-test">
+        <p class="light">Light (300)</p>
+        <p class="normal">Normal (400)</p>
+        <p class="medium">Medium (500)</p>
+        <p class="bold">Bold (700)</p>
+        <p class="black">Black/Heavy (900)</p>
+    </div>
+    
+    <h2>Font Style Variants</h2>
+    <div class="font-style-test">
+        <p class="italic">Italic Text Style</p>
+        <p class="oblique">Oblique Text Style</p>
+        <p>Normal Text Style</p>
+    </div>
+</body>
+</html>

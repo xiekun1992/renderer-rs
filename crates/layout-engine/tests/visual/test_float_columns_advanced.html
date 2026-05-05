@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            width: 800px;
+            height: 600px;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        .float-left-img {
+            float: left;
+            width: 150px;
+            height: 100px;
+            background-color: #2196f3;
+            color: white;
+            margin-right: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .float-right-img {
+            float: right;
+            width: 140px;
+            height: 90px;
+            background-color: #4caf50;
+            color: white;
+            margin-left: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .float-container {
+            background-color: #f5f5f5;
+            padding: 15px;
+            overflow: auto;
+            margin-bottom: 20px;
+        }
+        
+        .clear-both {
+            clear: both;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 2px solid #ddd;
+        }
+        
+        .multi-float {
+            background-color: #e3f2fd;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .float-box {
+            float: left;
+            width: 100px;
+            height: 80px;
+            background-color: #ff9800;
+            color: white;
+            margin: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .clearfix::after {
+            content: "";
+            clear: both;
+            display: table;
+        }
+        
+        .columns-layout {
+            column-count: 3;
+            column-gap: 25px;
+            column-rule: 2px solid #ddd;
+            background-color: #fff3e0;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .columns-layout p {
+            break-inside: avoid;
+            margin-bottom: 12px;
+            line-height: 1.6;
+        }
+        
+        .columns-width {
+            columns: 200px 3;
+            background-color: #e8f5e9;
+            padding: 18px;
+        }
+        
+        .columns-span-all {
+            column-span: all;
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            margin-bottom: 15px;
+            background-color: #fce4ec;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Float and Columns Advanced Test</h1>
+    
+    <h2>Float Left with Text Wrapping</h2>
+    <div class="float-container">
+        <div class="float-left-img">Float Left</div>
+        <p>This text wraps around the floated element on the left side. The float property removes the element from normal flow but text will wrap around it. This is commonly used for images in articles and blog posts.</p>
+        <p>Multiple paragraphs can also wrap around a single floated element. The text continues to flow naturally around the boundaries of the floated box.</p>
+        <div class="clear-both">
+            <strong>Cleared Element:</strong> This appears below both floats.
+        </div>
+    </div>
+    
+    <h2>Float Right with Text Wrapping</h2>
+    <div class="float-container" style="background:#e1bee7;">
+        <div class="float-right-img">Float Right</div>
+        <p>This text wraps around the floated element on the right side. When an element is floated to the right, text flows on its left side, creating a classic magazine-style layout.</p>
+        <p>The clear property can be used to force elements to appear below floats, which is useful for layout control.</p>
+    </div>
+    
+    <h2>Multiple Float Elements</h2>
+    <div class="multi-float clearfix">
+        <div class="float-box">Box 1</div>
+        <div class="float-box" style="background:#e91e63;">Box 2</div>
+        <div class="float-box" style="background:#9c27b0;">Box 3</div>
+        <div class="float-box" style="background:#673ab7;">Box 4</div>
+        <div class="float-box" style="background:#3f51b5;">Box 5</div>
+        <p style="margin-top:15px;">Text after multiple floats using clearfix.</p>
+    </div>
+    
+    <h2>Multi-Column Layout (3 Columns)</h2>
+    <div class="columns-layout">
+        <div class="columns-span-all">Featured Article Title</div>
+        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+        <p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+        <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+        <p>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+        <p>Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium.</p>
+    </div>
+    
+    <h2>Columns with Fixed Width (200px each)</h2>
+    <div class="columns-width">
+        <p>First paragraph in multi-column layout with fixed column width of 200 pixels.</p>
+        <p>Second paragraph demonstrating how content flows between columns automatically.</p>
+        <p>Third paragraph showing that CSS columns handle text distribution efficiently.</p>
+    </div>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            width: 800px;
+            height: 600px;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 600px;
+            height: 400px;
+            overflow: hidden;
+            background-color: #f5f5f5;
+            border: 2px solid #ddd;
+        }
+        
+        .scroll-content {
+            width: 100%;
+            height: 800px;
+            background: linear-gradient(to bottom, #ff6b6b, #4ecdc4);
+            padding: 20px;
+        }
+        
+        .auto-overflow {
+            width: 300px;
+            height: 200px;
+            overflow: auto;
+            background-color: white;
+            border: 1px solid #ccc;
+            margin-top: 20px;
+        }
+        
+        .scroll-content-small {
+            width: 100%;
+            height: 500px;
+            padding: 15px;
+        }
+        
+        .visible-overflow {
+            width: 200px;
+            height: 100px;
+            overflow: visible;
+            border: 2px solid red;
+            position: relative;
+        }
+        
+        .overflow-child {
+            width: 150px;
+            height: 150px;
+            background-color: blue;
+            position: absolute;
+            top: -25px;
+            left: -25px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Overflow Test Cases</h1>
+    
+    <div class="container">
+        <h2>Overflow Hidden</h2>
+        <div class="scroll-content">
+            <p>This content is taller than the container (800px vs 400px).</p>
+            <p>Content should be clipped when overflow is hidden.</p>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+            <p>Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+        </div>
+    </div>
+    
+    <div class="auto-overflow">
+        <h3>Overflow Auto (Scrollable)</h3>
+        <div class="scroll-content-small">
+            <p>This container has overflow: auto.</p>
+            <p>If content exceeds, scrollbars should appear.</p>
+            <p>Testing scroll behavior with multiple paragraphs.</p>
+            <p>Each paragraph adds to the total height.</p>
+            <p>The container is only 200px tall but content is 500px.</p>
+        </div>
+    </div>
+    
+    <div class="visible-overflow">
+        <h3 style="color:white;">Overflow Visible</h3>
+        <div class="overflow-child"></div>
+        <p style="color:white;">Child overflows parent boundaries.</p>
+    </div>
+</body>
+</html>
