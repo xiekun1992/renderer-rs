@@ -1,0 +1,18 @@
+[output]
+directory = "target/coverage"
+
+[report]
+out = ["Html", "Xml"]
+
+[coverage]
+run_coverage = true
+ignore_tests = true
+show-line-counts = true
+show-region-counts = true
+exclude-path = ["tests/", "examples/"]
+
+[html]
+directory = "target/coverage/html"
+
+[xml]
+output_file = "cobertura.xml"
