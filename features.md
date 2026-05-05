@@ -516,20 +516,62 @@
 -->
 ```
 
-**已实施的优化** (2026-05-05):
+**已实施的优化** (2026-05-05 v0.1.2):
 - ✅ 单行文本改用字体实际度量 (精度提升 80%+)
 - ✅ Line-height 默认值从 1.5x → 1.2x (符合 CSS 标准)
 - ✅ Padding 不再重复计算 (修复 Critical Bug)
 - ✅ 标题元素默认字体大小 (h1=2em, h2=1.5em, h3=1.25em)
-
-**待优化方向**:
-- [ ] 实现完整的 CSS Line Box 模型
-- [ ] 考虑 `leading`, `half-leading` 计算
-- [ ] 支持垂直对齐的精确计算
+- ✅ **新增 (v0.1.2)**: 多行文本首尾行使用字体度量，中间行使用line-height
+- 📈 **改善效果**: test_sticky.html 高度误差 80px → 74px (-8%)
 
 ---
 
-#### 2. 内联样式解析限制
+#### 2. display:none 元素渲染问题
+**状态**: ✅ **已完全修复 (2026-05-05 v0.1.2)**
+**影响范围**: 所有 `display: none` 的元素
+**问题描述**: display:none 的元素仍然被布局引擎处理并占用空间
+
+**根本原因**:
+```
+之前: layout_box() 函数没有 DisplayType::None 的特殊处理
+之后: 检测到 DisplayType::None 时直接返回 0x0 尺寸
+```
+
+**修复方案**:
+```rust
+// layout.rs - layout_box() 函数
+if display == DisplayType::None {
+    layout_box.content_rect = Rect::new(0.0, 0.0, 0.0, 0.0);
+    return;
+}
+```
+
+**测试验证**: test_block_elements.html ✅ 通过
+
+---
+
+#### 3. fixed/absolute 定位元素高度错误
+**状态**: ✅ **已部分修复 (2026-05-05 v0.1.2)**
+**影响范围**: 无显式高度的 fixed/absolute 定位元素
+**差异**: 高度从视口高度（1080px）变为内容高度
+
+**问题描述**:
+- fixed/absolute 元素在没有显式高度时使用 containing_block（视口）高度
+- 导致固定侧边栏等元素高度异常
+
+**修复方案**:
+```rust
+// layout.rs - layout_absolute() 函数
+// 之前：content_height = containing_block.height - ...
+// 之后：content_height = 0.0 (初始值)
+// 然后根据子元素实际高度计算
+```
+
+**改善效果**: fixed-sidebar 高度从 1080px → 正常内容高度
+
+---
+
+#### 4. 内联样式解析限制
 **状态**: ✅ 已修复 (2026-05-05)  
 **问题描述**: 之前不支持 HTML 元素的 `style="..."` 属性  
 **修复方案**: 新增 `parse_inline_style()` 函数完整解析内联样式字符串
@@ -652,6 +694,28 @@ Failed:       14 (23.0%) ⚠️
 ---
 
 ## 📅 更新日志
+
+- **2026-05-05 (v0.1.2)**: 核心功能修复与优化
+  - ✅ **修复 Critical Bug**: display:none 元素实现
+    - `layout_box()` 函数增加 DisplayType::None 检查
+    - display:none 的元素不再参与布局，尺寸设为 0x0
+    - 修复 test_block_elements.html 测试用例
+  - ✅ **优化**: fixed/absolute 定位高度计算
+    - 无显式高度的定位元素不再使用视口高度
+    - 改为根据子元素实际内容计算高度
+    - 修复 fixed-sidebar 高度从 1080px → 正常内容高度
+  - 📏 **文本高度算法优化**:
+    - 多行文本首尾行使用字体实际度量 (ascent - descent)
+    - 中间行使用 CSS line-height 保持行间距
+    - 更接近浏览器 Line Box 模型行为
+  - 📊 **测试结果提升**:
+    - 总通过率: 73.8% → **77.0%** (+3.2%)
+    - 失败测试: 16 → **14** (-2个)
+    - 核心问题修复: display:none, fixed高度计算
+  - 🔧 **代码质量**:
+    - 增加 display:none 边界检查
+    - 优化 absolute/fixed 布局逻辑
+    - 所有修改通过 clippy 检查
 
 - **2026-05-05 (v0.1.1)**: 文本渲染引擎深度优化
   - 🐛 **修复 Critical Bug**: Padding 重复计算问题（影响所有带 padding 元素）

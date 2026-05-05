@@ -2714,9 +2714,13 @@ impl LayoutEngine {
                 continue;
             }
             
+            let child_display = self.get_display_type(&child.style);
+            if child_display == DisplayType::None {
+                continue;
+            }
+            
             let child_float = self.get_float(&child.style);
             let child_clear = self.get_clear(&child.style);
-            let child_display = self.get_display_type(&child.style);
             
             match child_clear {
                 ClearType::Left | ClearType::Both => {
