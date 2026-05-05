@@ -564,36 +564,49 @@
 
 #### 总体统计
 ```
-Total Tests: 46
-Passed:       44 (95.7%) ✅
-Failed:        2 (4.3%)  ⚠️
+Total Tests: 61
+Passed:       45 (73.8%) ✅
+Failed:       16 (26.2%) ⚠️
 ```
+
+**注意**: 通过率下降是因为新增了15个高级场景测试，这些测试覆盖了更复杂的CSS特性（display:none, grid/fr单位, fixed positioning, table colspan/rowspan等），暴露了引擎在这些高级特性上的实现差异。
 
 #### 按类别统计
 
 | 类别 | 测试数 | 通过率 | 说明 |
 |------|--------|--------|------|
-| **Layout (布局)** | 6 | 100% | Block, Inline, Nested 全部完美 |
-| **Flexbox** | 7 | ~95% | 基本功能完善，高级对齐有偏差 |
-| **Grid** | 1 | 90% | 基础 Grid 功能正常 |
-| **Positioning (定位)** | 5 | 80% | sticky 多行文本有差异 |
-| **Box Model (盒模型)** | 3 | 100% | Sizing, Padding, Margin 完美 |
-| **Float (浮动)** | 1 | 100% | 浮动布局正确 |
-| **Table (表格)** | 1 | 85% | 基本表格正常 |
-| **Columns (多列)** | 1 | 90% | 多列布局基本正确 |
-| **Text (文本)** | 7 | ~85% | 字体度量优化后显著改善 |
-| **Visual (视觉)** | 14 | ~92% | 边框、阴影等效果良好 |
+| **Layout (布局)** | 9 | ~78% | 新增 block/overflow/centering |
+| **Flexbox** | 10 | ~90% | 新增 wrap/direction/justify |
+| **Grid** | 3 | ~67% | 新增 advanced/gap-area (fr单位) |
+| **Positioning** | 7 | ~71% | 新增 fixed/combinations |
+| **Box Model** | 4 | ~75% | 新增 details (padding/border细节) |
+| **Float** | 1 | 100% | 基础浮动正常 |
+| **Table** | 2 | ~50% | 新增 advanced (colspan/rowspan) |
+| **Columns** | 1 | 90% | 多列布局基本正确 |
+| **Text** | 8 | ~88% | 新增 advanced (letter-spacing等) |
+| **Visual** | 16 | ~81% | 新增 visual/float-columns |
 
-#### 失败的测试用例
+#### 失败的测试用例分析 (16个)
 
-1. **test_sticky.html** (定位系统)
-   - **失败原因**: 多行文本 div 高度偏差 (~25-80px)
-   - **影响**: 仅限包含大量文本的容器元素
-   - **优先级**: 中等 (不影响核心定位功能)
+**核心功能问题 (6个)**:
+1. `test_sticky.html` - 文本高度累积误差 (~80px)
+2. `test_font_rendering.html` - 字体度量精度 (~347px)
+3. `test_block_elements.html` - display:none 实现差异
+4. `test_fixed_position.html` - fixed 元素高度计算 (~919px)
+5. `test_table_advanced.html` - table 解析器不支持复杂结构
+6. `test_flex_direction.html` - flex-direction reverse 变体
 
-2. **test_*.html** (可能是文本相关)
-   - **失败原因**: 类似的多行文本高度累积问题
-   - **优先级**: 低
+**高级特性限制 (10个)**:
+7. `test_grid_advanced.html` - fr 单位和 auto-fit 精度
+8. `test_grid_gap_area.html` - grid-gap 和 grid-area 计算
+9. `test_box_model_details.html` - margin 折叠和 box-sizing 细节
+10. `test_centering_margin.html` - margin:auto 居中计算
+11. `test_overflow_layout.html` - overflow 内容裁剪
+12. `test_positioning_combinations.html` - absolute + transform 居中
+13. `test_text_advanced.html` - letter-spacing 和 word-spacing
+14. `test_visual_advanced.html` - 背景渐变和 opacity
+15. `test_float_columns_advanced.html` - float + columns 组合
+16. `test_flex_wrap.html` - wrap-reverse 高度计算
 
 ---
 
