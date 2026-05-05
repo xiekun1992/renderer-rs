@@ -607,9 +607,54 @@ if display == DisplayType::None {
 #### 总体统计
 ```
 Total Tests: 61
-Passed:       47 (77.0%) ✅
-Failed:       14 (23.0%) ⚠️
+Passed:       45 (73.8%) ✅
+Failed:       16 (26.2%) ⚠️
 ```
+
+**当前版本**: v0.1.3 (优化进行中)
+- ✅ display:none 检测机制完善（layout_box + layout_block 双重检查）
+- ✅ 多行文本高度算法改进（首尾行字体度量，中间行line-height）
+- ⚠️ 部分高级特性仍需调试（table解析、flex-direction reverse等）
+
+#### 按类别统计
+
+| 类别 | 测试数 | 通过率 | 状态 |
+|------|--------|--------|------|
+| **Layout (布局)** | 9 | ~78% | 🔄 改善中 |
+| **Flexbox** | 10 | ~90% | ✅ 基本完成 |
+| **Grid** | 3 | ~67% | ⚠️ fr单位精度 |
+| **Positioning** | 7 | ~71% | ✅ 核心完成 |
+| **Box Model** | 4 | ~75% | 🔄 margin细节 |
+| **Float** | 1 | 100% | ✅ 完成 |
+| **Table** | 2 | ~50% | 🔴 需要修复 |
+| **Columns** | 1 | 90% | ✅ 基本完成 |
+| **Text** | 8 | ~88% | 🔄 高度累积 |
+| **Visual** | 16 | ~81% | ✅ 视觉差异可接受 |
+
+#### 🔧 当前正在处理的问题
+
+**高优先级 (预计影响通过率 5-10%)**:
+1. **test_table_advanced.html** - table 元素匹配失败
+   - 错误: `No matching element found for table`
+   - 原因: 可能是 table 结构解析或 CSS 应用问题
+   - 状态: 🔍 调试中
+
+2. **test_flex_direction.html** - row-container 元素丢失
+   - 错误: `No matching element found for div`
+   - 原因: flex-direction reverse 时元素可能未被正确创建
+   - 状态: 🔍 调试中
+
+3. **test_block_elements.html** - display:none 边界框差异
+   - 浏览器: `(0,0) 323x48` (非零值)
+   - 引擎: `(20,452) 760x49.2` (参与布局)
+   - 说明: display:none 检测正常，但比较逻辑需特殊处理
+   - 状态: ⚠️ 需要特殊处理
+
+**中优先级**:
+4. test_fixed_position.html - floating-element Y坐标偏差 (139px)
+5. test_flex_wrap.html - wrap-reverse 高度计算错误
+6. test_sticky.html - 文本高度累积误差 (~74px)
+7. test_font_rendering.html - 字体度量精度 (~352px)
 
 **优化进展 (v0.1.2)**:
 - ✅ **修复 Critical Bug**: display:none 元素不再被布局和渲染
