@@ -156,17 +156,31 @@ impl ChromeDriverManager {
     }
 
     fn get_driver_path() -> String {
-        let target_dir = std::env::current_dir()
-            .unwrap()
-            .join("target")
-            .join("chromedriver");
-
         #[cfg(target_os = "windows")]
         let driver_name = "chromedriver.exe";
         #[cfg(not(target_os = "windows"))]
         let driver_name = "chromedriver";
 
-        target_dir.join(driver_name).to_string_lossy().to_string()
+        if let Ok(path) = std::env::var("CHROMEDRIVER_PATH") {
+            return path;
+        }
+
+        let current_dir = std::env::current_dir().unwrap();
+        
+        let paths_to_check = vec![
+            current_dir.join(driver_name.clone()),
+            current_dir.join("target").join(driver_name.clone()),
+            current_dir.join("bin").join(driver_name),
+            current_dir.join("..").join(driver_name),
+        ];
+
+        for path in &paths_to_check {
+            if path.exists() && path.is_file() {
+                return path.to_string_lossy().to_string();
+            }
+        }
+
+        current_dir.join("target").join(driver_name).to_string_lossy().to_string()
     }
 
     fn get_download_url() -> String {
