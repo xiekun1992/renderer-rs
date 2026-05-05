@@ -110,7 +110,7 @@ impl LayoutRenderer {
                     let rect = &layout_box.content_rect;
                     let color = self.get_text_color(layout_box);
                     let font_size = self.get_font_size(layout_box);
-                    let baseline_y = rect.y + rect.height / 2.0;
+                    let baseline_y = rect.y + rect.height * 0.7;
                     text_renderer.render_text(&text, rect.x, baseline_y, 1.0, color);
                 }
             }
