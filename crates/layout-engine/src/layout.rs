@@ -2521,6 +2521,29 @@ impl LayoutEngine {
         content_width = constrained_width;
         content_height = constrained_height;
 
+        if content_height == 0.0 && !layout_box.children.is_empty() {
+            let mut max_child_bottom = 0.0_f32;
+            for child in &layout_box.children {
+                if child.content_rect.height > 0.0 {
+                    let child_bottom = child.content_rect.y + child.content_rect.height;
+                    if child_bottom > max_child_bottom {
+                        max_child_bottom = child_bottom;
+                    }
+                }
+            }
+            if max_child_bottom > 0.0 {
+                content_height = max_child_bottom - layout_box.dimensions.padding.top - layout_box.dimensions.border.top;
+            } else {
+                let total_text_height: f32 = layout_box.children.iter()
+                    .filter(|c| matches!(c.box_type, BoxType::AnonymousBlock { .. }))
+                    .map(|c| c.content_rect.height)
+                    .sum();
+                if total_text_height > 0.0 {
+                    content_height = total_text_height;
+                }
+            }
+        }
+
         if let Some(aspect_ratio) = layout_box.dimensions.aspect_ratio {
             let has_explicit_width = layout_box.dimensions.width != 0.0;
             let has_explicit_height = layout_box.dimensions.height != 0.0;
@@ -4548,9 +4571,15 @@ impl LayoutEngine {
             total_height
         };
 
-        let outer_width = content_width
-            + layout_box.dimensions.padding.horizontal()
-            + layout_box.dimensions.border.horizontal();
+        let outer_width = if content_width > 0.0 {
+            content_width
+                + layout_box.dimensions.padding.horizontal()
+                + layout_box.dimensions.border.horizontal()
+        } else {
+            containing_block.width
+                + layout_box.dimensions.padding.horizontal()
+                + layout_box.dimensions.border.horizontal()
+        };
         let outer_height = content_height
             + layout_box.dimensions.padding.vertical()
             + layout_box.dimensions.border.vertical();
