@@ -2404,6 +2404,11 @@ impl LayoutEngine {
         let position_type = self.get_position_type(&layout_box.style);
         let display = self.get_display_type(&layout_box.style);
         
+        if display == DisplayType::None {
+            layout_box.content_rect = Rect::new(0.0, 0.0, 0.0, 0.0);
+            return;
+        }
+        
         if position_type == PositionType::Absolute || position_type == PositionType::Fixed {
             self.layout_absolute(layout_box, containing_block);
             return;
@@ -2505,10 +2510,7 @@ impl LayoutEngine {
                 - layout_box.dimensions.padding.vertical()
                 - layout_box.dimensions.border.vertical()
         } else {
-            containing_block.height
-                - layout_box.dimensions.margin.vertical()
-                - layout_box.dimensions.padding.vertical()
-                - layout_box.dimensions.border.vertical()
+            0.0
         };
 
         let (constrained_width, constrained_height) = self.apply_size_constraints(
@@ -2565,6 +2567,26 @@ impl LayoutEngine {
             }
             self.layout_box(child, &child_containing_block);
         }
+
+        if !has_explicit_height && !(has_top && has_bottom) {
+            let mut max_child_bottom = 0.0_f32;
+            for child in &layout_box.children {
+                let child_bottom = child.content_rect.y + child.content_rect.height - y;
+                if child_bottom > max_child_bottom {
+                    max_child_bottom = child_bottom;
+                }
+            }
+            if max_child_bottom > 0.0 {
+                content_height = max_child_bottom;
+            }
+        }
+
+        let outer_width = content_width
+            + layout_box.dimensions.padding.horizontal()
+            + layout_box.dimensions.border.horizontal();
+        let outer_height = content_height
+            + layout_box.dimensions.padding.vertical()
+            + layout_box.dimensions.border.vertical();
 
         layout_box.content_rect = Rect::new(x, y, outer_width, outer_height);
     }

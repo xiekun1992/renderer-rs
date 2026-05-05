@@ -259,7 +259,10 @@ pub fn measure_text_wrapped_with_tab_size(text: &str, font_size: f32, max_width:
     let total_height = if lines == 1 {
         get_font_content_height(font_size)
     } else {
-        lines as f32 * line_height
+        let first_line_height = get_font_content_height(font_size);
+        let last_line_height = get_font_content_height(font_size);
+        let middle_lines = if lines > 2 { lines - 2 } else { 0 };
+        first_line_height + (middle_lines as f32 * line_height) + last_line_height
     };
     (max_width, total_height)
 }
