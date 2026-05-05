@@ -138,9 +138,7 @@ impl FontCache {
     }
 
     pub fn get_line_height(&self, font_size: f32) -> f32 {
-        let font = &self.default_font;
-        let scaled_font = font.as_scaled(PxScale::from(font_size));
-        scaled_font.ascent() - scaled_font.descent() + scaled_font.line_gap()
+        font_size * 1.2
     }
 }
 
@@ -152,6 +150,13 @@ pub fn measure_text(text: &str, font_size: f32) -> TextMetrics {
 pub fn get_line_height(font_size: f32) -> f32 {
     static CACHE: Lazy<FontCache> = Lazy::new(FontCache::new);
     CACHE.get_line_height(font_size)
+}
+
+pub fn get_font_content_height(font_size: f32) -> f32 {
+    static CACHE: Lazy<FontCache> = Lazy::new(FontCache::new);
+    let font = &CACHE.default_font;
+    let scaled_font = font.as_scaled(PxScale::from(font_size));
+    scaled_font.ascent() - scaled_font.descent()
 }
 
 pub fn measure_text_wrapped(text: &str, font_size: f32, max_width: f32, line_height: f32) -> (f32, f32) {
@@ -251,7 +256,11 @@ pub fn measure_text_wrapped_with_tab_size(text: &str, font_size: f32, max_width:
         }
     }
     
-    let total_height = lines as f32 * line_height;
+    let total_height = if lines == 1 {
+        get_font_content_height(font_size)
+    } else {
+        lines as f32 * line_height
+    };
     (max_width, total_height)
 }
 

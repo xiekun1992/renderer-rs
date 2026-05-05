@@ -3,7 +3,9 @@ use crate::dom::{ElementData, Node, NodeType};
 use crate::text_metrics::{measure_text, measure_text_wrapped_with_tab_size};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum VerticalAlign {
+    #[default]
     Baseline,
     Top,
     Middle,
@@ -14,27 +16,21 @@ pub enum VerticalAlign {
     Super,
 }
 
-impl Default for VerticalAlign {
-    fn default() -> Self {
-        VerticalAlign::Baseline
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum Visibility {
+    #[default]
     Visible,
     Hidden,
     Collapse,
 }
 
-impl Default for Visibility {
-    fn default() -> Self {
-        Visibility::Visible
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum TextAlign {
+    #[default]
     Left,
     Center,
     Right,
@@ -43,14 +39,11 @@ pub enum TextAlign {
     End,
 }
 
-impl Default for TextAlign {
-    fn default() -> Self {
-        TextAlign::Left
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum WhiteSpace {
+    #[default]
     Normal,
     Pre,
     Nowrap,
@@ -59,88 +52,67 @@ pub enum WhiteSpace {
     BreakSpaces,
 }
 
-impl Default for WhiteSpace {
-    fn default() -> Self {
-        WhiteSpace::Normal
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum WordWrap {
+    #[default]
     Normal,
     BreakWord,
     Anywhere,
 }
 
-impl Default for WordWrap {
-    fn default() -> Self {
-        WordWrap::Normal
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum TextOverflow {
+    #[default]
     Clip,
     Ellipsis,
 }
 
-impl Default for TextOverflow {
-    fn default() -> Self {
-        TextOverflow::Clip
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum ColumnFill {
+    #[default]
     Balance,
     Auto,
 }
 
-impl Default for ColumnFill {
-    fn default() -> Self {
-        ColumnFill::Balance
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum ColumnSpan {
+    #[default]
     None,
     All,
 }
 
-impl Default for ColumnSpan {
-    fn default() -> Self {
-        ColumnSpan::None
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum Direction {
+    #[default]
     Ltr,
     Rtl,
 }
 
-impl Default for Direction {
-    fn default() -> Self {
-        Direction::Ltr
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum WritingMode {
+    #[default]
     HorizontalTb,
     VerticalLr,
     VerticalRl,
 }
 
-impl Default for WritingMode {
-    fn default() -> Self {
-        WritingMode::HorizontalTb
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum ObjectFit {
+    #[default]
     Fill,
     Contain,
     Cover,
@@ -148,11 +120,6 @@ pub enum ObjectFit {
     ScaleDown,
 }
 
-impl Default for ObjectFit {
-    fn default() -> Self {
-        ObjectFit::Fill
-    }
-}
 
 #[derive(Debug, Clone, Copy)]
 pub struct Transform {
@@ -297,6 +264,7 @@ pub enum PositionType {
     Relative,
     Absolute,
     Fixed,
+    Sticky,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -306,60 +274,50 @@ pub enum BoxSizing {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum Overflow {
+    #[default]
     Visible,
     Hidden,
     Scroll,
     Auto,
 }
 
-impl Default for Overflow {
-    fn default() -> Self {
-        Overflow::Visible
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum FloatType {
+    #[default]
     None,
     Left,
     Right,
 }
 
-impl Default for FloatType {
-    fn default() -> Self {
-        FloatType::None
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum ClearType {
+    #[default]
     None,
     Left,
     Right,
     Both,
 }
 
-impl Default for ClearType {
-    fn default() -> Self {
-        ClearType::None
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum BorderCollapse {
+    #[default]
     Separate,
     Collapse,
 }
 
-impl Default for BorderCollapse {
-    fn default() -> Self {
-        BorderCollapse::Separate
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum Contain {
+    #[default]
     None,
     Layout,
     Paint,
@@ -368,77 +326,59 @@ pub enum Contain {
     Strict,
 }
 
-impl Default for Contain {
-    fn default() -> Self {
-        Contain::None
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum Resize {
+    #[default]
     None,
     Both,
     Horizontal,
     Vertical,
 }
 
-impl Default for Resize {
-    fn default() -> Self {
-        Resize::None
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum Isolation {
+    #[default]
     Auto,
     Isolate,
 }
 
-impl Default for Isolation {
-    fn default() -> Self {
-        Isolation::Auto
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum CaptionSide {
+    #[default]
     Top,
     Bottom,
 }
 
-impl Default for CaptionSide {
-    fn default() -> Self {
-        CaptionSide::Top
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum TableLayout {
+    #[default]
     Auto,
     Fixed,
 }
 
-impl Default for TableLayout {
-    fn default() -> Self {
-        TableLayout::Auto
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum EmptyCells {
+    #[default]
     Show,
     Hide,
 }
 
-impl Default for EmptyCells {
-    fn default() -> Self {
-        EmptyCells::Show
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum ListStyleType {
     None,
+    #[default]
     Disc,
     Circle,
     Square,
@@ -453,26 +393,20 @@ pub enum ListStyleType {
     UpperLatin,
 }
 
-impl Default for ListStyleType {
-    fn default() -> Self {
-        ListStyleType::Disc
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum ListStylePosition {
     Inside,
+    #[default]
     Outside,
 }
 
-impl Default for ListStylePosition {
-    fn default() -> Self {
-        ListStylePosition::Outside
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum TextTransform {
+    #[default]
     None,
     Capitalize,
     Uppercase,
@@ -480,11 +414,6 @@ pub enum TextTransform {
     FullWidth,
 }
 
-impl Default for TextTransform {
-    fn default() -> Self {
-        TextTransform::None
-    }
-}
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum GridTrackSize {
@@ -496,19 +425,12 @@ pub enum GridTrackSize {
 }
 
 #[derive(Debug, Clone)]
+#[derive(Default)]
 pub struct GridTemplate {
     pub columns: Vec<GridTrackSize>,
     pub rows: Vec<GridTrackSize>,
 }
 
-impl Default for GridTemplate {
-    fn default() -> Self {
-        GridTemplate {
-            columns: Vec::new(),
-            rows: Vec::new(),
-        }
-    }
-}
 
 #[derive(Debug, Clone)]
 pub struct GridItem {
@@ -522,21 +444,20 @@ pub struct GridItem {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum FlexDirection {
+    #[default]
     Row,
     RowReverse,
     Column,
     ColumnReverse,
 }
 
-impl Default for FlexDirection {
-    fn default() -> Self {
-        FlexDirection::Row
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum JustifyContent {
+    #[default]
     FlexStart,
     FlexEnd,
     Center,
@@ -545,55 +466,41 @@ pub enum JustifyContent {
     SpaceEvenly,
 }
 
-impl Default for JustifyContent {
-    fn default() -> Self {
-        JustifyContent::FlexStart
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum AlignItems {
     FlexStart,
     FlexEnd,
     Center,
+    #[default]
     Stretch,
     Baseline,
 }
 
-impl Default for AlignItems {
-    fn default() -> Self {
-        AlignItems::Stretch
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum AlignContent {
     FlexStart,
     FlexEnd,
     Center,
     SpaceBetween,
     SpaceAround,
+    #[default]
     Stretch,
 }
 
-impl Default for AlignContent {
-    fn default() -> Self {
-        AlignContent::Stretch
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum FlexWrap {
+    #[default]
     Nowrap,
     Wrap,
     WrapReverse,
 }
 
-impl Default for FlexWrap {
-    fn default() -> Self {
-        FlexWrap::Nowrap
-    }
-}
 
 #[derive(Debug, Clone, Default)]
 pub struct Dimensions {
@@ -731,7 +638,9 @@ pub struct Outline {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum OutlineStyle {
+    #[default]
     None,
     Solid,
     Dotted,
@@ -743,14 +652,11 @@ pub enum OutlineStyle {
     Outset,
 }
 
-impl Default for OutlineStyle {
-    fn default() -> Self {
-        OutlineStyle::None
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
 pub enum UserSelect {
+    #[default]
     Auto,
     None,
     Text,
@@ -758,11 +664,6 @@ pub enum UserSelect {
     Contain,
 }
 
-impl Default for UserSelect {
-    fn default() -> Self {
-        UserSelect::Auto
-    }
-}
 
 #[derive(Debug, Clone, Copy)]
 pub struct FlexItem {
@@ -1076,7 +977,7 @@ impl LayoutEngine {
         let content_width = width - resolved_padding.horizontal();
         
         let mut y = containing_block.y + resolved_padding.top;
-        let mut total_height = 0.0_f32;
+        let _total_height = 0.0_f32;
         let mut left_float_x = content_x;
         let mut left_float_max_y = y;
         let mut right_float_x = content_x + content_width;
@@ -1257,6 +1158,11 @@ impl LayoutEngine {
                     style.merge(&rule.declarations);
                 }
 
+                if let Some(inline_style) = element.attributes.get("style") {
+                    let inline_declarations = Self::parse_inline_style(inline_style);
+                    style.merge(&inline_declarations.properties);
+                }
+
                 let display = self.get_display_type(&style);
 
                 let box_type = match display {
@@ -1310,6 +1216,25 @@ impl LayoutEngine {
         }
     }
 
+    fn parse_inline_style(inline_style: &str) -> ComputedStyle {
+        let mut style = ComputedStyle::new();
+        
+        for part in inline_style.split(';') {
+            let part = part.trim();
+            if part.is_empty() {
+                continue;
+            }
+            
+            if let Some(colon_pos) = part.find(':') {
+                let property = part[..colon_pos].trim().to_string();
+                let value = part[colon_pos + 1..].trim().to_string();
+                style.insert(property, value);
+            }
+        }
+        
+        style
+    }
+
     fn apply_default_styles(tag_name: &str, style: &mut ComputedStyle) {
         let tag_lower = tag_name.to_lowercase();
         
@@ -1320,8 +1245,20 @@ impl LayoutEngine {
             "span" | "a" | "em" | "strong" | "b" | "i" | "u" | "small" | "big" | "sub" | "sup" => {
                 style.insert("display".to_string(), "inline".to_string());
             }
-            "div" | "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "li" | "form" | "header" | "footer" | "section" | "article" | "nav" | "aside" | "main" => {
+            "div" | "p" | "li" | "form" | "header" | "footer" | "section" | "article" | "nav" | "aside" | "main" => {
                 style.insert("display".to_string(), "block".to_string());
+            },
+            "h1" => {
+                style.insert("display".to_string(), "block".to_string());
+                style.insert("font-size".to_string(), "2em".to_string());
+            },
+            "h2" => {
+                style.insert("display".to_string(), "block".to_string());
+                style.insert("font-size".to_string(), "1.5em".to_string());
+            },
+            "h3" => {
+                style.insert("display".to_string(), "block".to_string());
+                style.insert("font-size".to_string(), "1.25em".to_string());
             },
             "ul" | "ol" => {
                 style.insert("display".to_string(), "block".to_string());
@@ -1844,7 +1781,7 @@ impl LayoutEngine {
         let mut shadows = Vec::new();
         
         for shadow_str in value.split(',') {
-            let parts: Vec<&str> = shadow_str.trim().split_whitespace().collect();
+            let parts: Vec<&str> = shadow_str.split_whitespace().collect();
             if parts.is_empty() {
                 continue;
             }
@@ -2005,7 +1942,7 @@ impl LayoutEngine {
             
             match func_name.as_str() {
                 "translate" | "translateX" | "translateY" => {
-                    if func_name == "translate" && args.len() >= 1 {
+                    if func_name == "translate" && !args.is_empty() {
                         transform.translate_x = self.parse_length(args[0]);
                         if args.len() >= 2 {
                             transform.translate_y = self.parse_length(args[1]);
@@ -2092,6 +2029,7 @@ impl LayoutEngine {
                 "relative" => PositionType::Relative,
                 "absolute" => PositionType::Absolute,
                 "fixed" => PositionType::Fixed,
+                "sticky" => PositionType::Sticky,
                 _ => PositionType::Static,
             },
             None => PositionType::Static,
@@ -2206,14 +2144,14 @@ impl LayoutEngine {
                 if value.ends_with("px") {
                     self.parse_length(value)
                 } else if value == "normal" {
-                    font_size * 1.5
+                    font_size * 1.2
                 } else if let Ok(ratio) = value.parse::<f32>() {
                     font_size * ratio
                 } else {
-                    font_size * 1.5
+                    font_size * 1.2
                 }
             }
-            None => font_size * 1.5,
+            None => font_size * 1.2,
         }
     }
 
@@ -2471,6 +2409,11 @@ impl LayoutEngine {
             return;
         }
         
+        if position_type == PositionType::Sticky {
+            self.layout_sticky(layout_box, containing_block);
+            return;
+        }
+        
         if display == DisplayType::Flex {
             self.layout_flex(layout_box, containing_block);
             return;
@@ -2626,6 +2569,10 @@ impl LayoutEngine {
         layout_box.content_rect = Rect::new(x, y, outer_width, outer_height);
     }
 
+    fn layout_sticky(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
+        self.layout_block(layout_box, containing_block);
+    }
+
     fn layout_block(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
         if layout_box.dimensions.column_count.is_some() || layout_box.dimensions.column_width.is_some() {
             self.layout_columns(layout_box, containing_block);
@@ -2689,9 +2636,9 @@ impl LayoutEngine {
         };
 
         let margin_left = resolved_margin.left;
-        let margin_top = resolved_margin.top;
+        let _margin_top = resolved_margin.top;
         let margin_right = resolved_margin.right;
-        let margin_bottom = resolved_margin.bottom;
+        let _margin_bottom = resolved_margin.bottom;
         
         let padding_left = resolved_padding.left;
         let padding_right = resolved_padding.right;
@@ -3032,10 +2979,11 @@ impl LayoutEngine {
         } else if has_contain_size {
             0.0
         } else {
-            let children_height = y - start_y;
-            let float_height = left_float_max_y.max(right_float_max_y) - start_y;
+            let children_height = y - start_y - padding_top - layout_box.dimensions.border.top;
+            let float_height = left_float_max_y.max(right_float_max_y) - start_y - padding_top - layout_box.dimensions.border.top;
             let inline_height = inline_block_final_height;
             let max_height = children_height.max(float_height).max(inline_height);
+            
             if max_height > 0.0 { max_height } else { 0.0 }
         };
         
@@ -3068,7 +3016,7 @@ impl LayoutEngine {
             + layout_box.dimensions.border.vertical();
 
         let available_width = containing_block.width - outer_width;
-        let (final_margin_left, final_margin_right) = if layout_box.dimensions.margin.left_auto && layout_box.dimensions.margin.right_auto {
+        let (final_margin_left, _final_margin_right) = if layout_box.dimensions.margin.left_auto && layout_box.dimensions.margin.right_auto {
             (available_width / 2.0, available_width / 2.0)
         } else if layout_box.dimensions.margin.left_auto {
             (available_width - margin_right, margin_right)
@@ -3387,10 +3335,10 @@ impl LayoutEngine {
             let line_total_base: f32 = line.iter()
                 .map(|&i| all_items[i].base_size + all_items[i].main_margin)
                 .sum();
-            let line_free_space = container_main_size - line_total_base;
+            let _line_free_space = container_main_size - line_total_base;
             
-            let total_grow: f32 = line.iter().map(|&i| all_items[i].flex_grow).sum();
-            let total_shrink: f32 = line.iter()
+            let _total_grow: f32 = line.iter().map(|&i| all_items[i].flex_grow).sum();
+            let _total_shrink: f32 = line.iter()
                 .map(|&i| all_items[i].flex_shrink * all_items[i].base_size)
                 .sum();
             
@@ -3509,7 +3457,7 @@ impl LayoutEngine {
             let container_cross_size = if is_row { container_height } else { container_width };
 
             let line_items: Vec<&FlexItem> = line.iter().map(|&i| &all_items[i]).collect();
-            let (main_offsets, cross_offset_in_line) = Self::calculate_flex_positions_for_line(
+            let (main_offsets, _cross_offset_in_line) = Self::calculate_flex_positions_for_line(
                 &line_items,
                 line_free_space_after,
                 line_max_cross,
@@ -3623,11 +3571,11 @@ impl LayoutEngine {
     fn calculate_flex_positions_for_line(
         items: &[&FlexItem],
         free_space: f32,
-        line_cross_size: f32,
+        _line_cross_size: f32,
         container_cross_size: f32,
         justify_content: JustifyContent,
         align_items: AlignItems,
-        is_row: bool,
+        _is_row: bool,
         is_reverse: bool,
         main_gap: f32,
     ) -> (Vec<f32>, f32) {
@@ -3720,7 +3668,7 @@ impl LayoutEngine {
         }
     }
 
-    fn get_flex_basis(&self, style: &ComputedStyle, is_row: bool) -> Option<f32> {
+    fn get_flex_basis(&self, style: &ComputedStyle, _is_row: bool) -> Option<f32> {
         match style.get("flex-basis") {
             Some(value) => {
                 let trimmed = value.trim();
@@ -3886,20 +3834,6 @@ impl LayoutEngine {
         }
     }
 
-    fn get_display(&self, style: &ComputedStyle) -> DisplayType {
-        match style.get("display") {
-            Some(value) => match value.as_str() {
-                "block" => DisplayType::Block,
-                "inline" => DisplayType::Inline,
-                "flex" => DisplayType::Flex,
-                "grid" => DisplayType::Grid,
-                "none" => DisplayType::None,
-                _ => DisplayType::Block,
-            },
-            None => DisplayType::Block,
-        }
-    }
-
     fn parse_grid_template(&self, value: &str) -> Vec<GridTrackSize> {
         let mut tracks = Vec::new();
         for part in value.split_whitespace() {
@@ -3942,7 +3876,7 @@ impl LayoutEngine {
             None => match style.get("grid-gap") {
                 Some(gap) => {
                     let parts: Vec<&str> = gap.split_whitespace().collect();
-                    if parts.len() >= 1 {
+                    if !parts.is_empty() {
                         self.parse_length(parts[0])
                     } else {
                         0.0
@@ -4095,7 +4029,7 @@ impl LayoutEngine {
         let mut current_col = 0;
         let mut current_row = 0;
 
-        for (idx, &child_idx) in non_text_children.iter().enumerate() {
+        for &child_idx in non_text_children.iter() {
             let child = &layout_box.children[child_idx];
             let (col_start, col_end) = self.get_grid_column(&child.style);
             let (row_start, row_end) = self.get_grid_row(&child.style);
@@ -4371,9 +4305,7 @@ impl LayoutEngine {
             let total_border_spacing = border_spacing * (num_cols + 1) as f32;
             let available_width = content_width - total_border_spacing;
             let col_width = available_width / num_cols as f32;
-            for w in &mut col_widths {
-                *w = col_width;
-            }
+            col_widths.fill(col_width);
         } else {
             let total_min_width: f32 = col_min_widths.iter().sum();
             let total_border_spacing = border_spacing * (num_cols + 1) as f32;
@@ -4535,7 +4467,7 @@ impl LayoutEngine {
     fn layout_table_cell(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
         let box_sizing = self.get_box_sizing(&layout_box.style);
         
-        let mut content_width = if layout_box.dimensions.width > 0.0 {
+        let content_width = if layout_box.dimensions.width > 0.0 {
             if box_sizing == BoxSizing::BorderBox {
                 layout_box.dimensions.width
                     - layout_box.dimensions.padding.horizontal()
@@ -4656,7 +4588,7 @@ impl LayoutEngine {
 
         let total_items = non_text_children.len();
         let items_per_column = if num_columns > 0 && total_items > 0 {
-            (total_items + num_columns - 1) / num_columns
+            total_items.div_ceil(num_columns)
         } else {
             0
         };

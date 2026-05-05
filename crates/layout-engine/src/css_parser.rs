@@ -192,13 +192,11 @@ impl CssStylesheet {
             return true;
         }
 
-        if selector.starts_with('#') {
-            let id = &selector[1..];
+        if let Some(id) = selector.strip_prefix('#') {
             return element.id().map(|e| e == id).unwrap_or(false);
         }
 
-        if selector.starts_with('.') {
-            let class = &selector[1..];
+        if let Some(class) = selector.strip_prefix('.') {
             return element.classes().contains(&class);
         }
 

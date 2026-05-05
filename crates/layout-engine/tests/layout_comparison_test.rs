@@ -656,6 +656,32 @@ fn get_test_html_files() -> Vec<std::path::PathBuf> {
     
     let mut html_files = Vec::new();
     
+    fn collect_html_files(dir: &std::path::Path, files: &mut Vec<std::path::PathBuf>) {
+        if let Ok(entries) = std::fs::read_dir(dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    collect_html_files(&path, files);
+                } else if path.extension().map(|e| e == "html").unwrap_or(false) {
+                    files.push(path);
+                }
+            }
+        }
+    }
+    
+    collect_html_files(&tests_dir, &mut html_files);
+    
+    html_files.sort();
+    html_files
+}
+
+fn get_test_files_by_category(category: &str) -> Vec<std::path::PathBuf> {
+    let tests_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join(category);
+    
+    let mut html_files = Vec::new();
+    
     if let Ok(entries) = std::fs::read_dir(&tests_dir) {
         for entry in entries.flatten() {
             let path = entry.path();
@@ -667,6 +693,27 @@ fn get_test_html_files() -> Vec<std::path::PathBuf> {
     
     html_files.sort();
     html_files
+}
+
+fn get_all_categories() -> Vec<String> {
+    let tests_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests");
+    
+    let mut categories = Vec::new();
+    
+    if let Ok(entries) = std::fs::read_dir(&tests_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() && path.file_name().map(|n| n != ".browser_cache.json").unwrap_or(false) {
+                if let Some(name) = path.file_name() {
+                    categories.push(name.to_string_lossy().to_string());
+                }
+            }
+        }
+    }
+    
+    categories.sort();
+    categories
 }
 
 fn run_single_test(
@@ -735,17 +782,14 @@ fn run_single_test(
     }
 }
 
-#[test]
-fn test_all_html_files() {
-    let html_files = get_test_html_files();
-    
+fn run_tests(html_files: &[std::path::PathBuf], test_name: &str) {
     if html_files.is_empty() {
-        println!("No HTML test files found in tests directory");
+        println!("No HTML test files found");
         return;
     }
     
     println!("\n========================================");
-    println!("  Layout Engine Test Suite");
+    println!("  Layout Engine Test Suite - {}", test_name);
     println!("  Found {} test file(s)", html_files.len());
     println!("========================================");
 
@@ -757,7 +801,7 @@ fn test_all_html_files() {
     let mut results = Vec::new();
     let mut needs_selenium = false;
 
-    for html_path in &html_files {
+    for html_path in html_files {
         let file_name = html_path.file_name().unwrap().to_string_lossy().to_string();
         let (html, _) = load_html_file(html_path);
         let file_hash = compute_file_hash(&html);
@@ -771,24 +815,24 @@ fn test_all_html_files() {
         driver_manager.start().expect("Failed to start ChromeDriver");
     }
 
-    for html_path in &html_files {
+    for html_path in html_files {
         let file_name = html_path.file_name().unwrap().to_string_lossy().to_string();
         
         match run_single_test(html_path, &mut driver_manager, &mut cache) {
             Ok(true) => {
                 println!("\n[PASS] {}", file_name);
                 passed += 1;
-                results.push((file_name, true, None));
+                results.push((file_name.clone(), true, None));
             }
             Ok(false) => {
                 println!("\n[FAIL] {}", file_name);
                 failed += 1;
-                results.push((file_name, false, Some("Layout mismatch".to_string())));
+                results.push((file_name.clone(), false, Some("Layout mismatch".to_string())));
             }
             Err(e) => {
                 println!("\n[FAIL] {}: {}", file_name, e);
                 failed += 1;
-                results.push((file_name, false, Some(e)));
+                results.push((file_name.clone(), false, Some(e)));
             }
         }
     }
@@ -801,7 +845,7 @@ fn test_all_html_files() {
     println!("\nCache saved to: {:?}", cache_path);
 
     println!("\n========================================");
-    println!("  Test Summary");
+    println!("  Test Summary ({})", test_name);
     println!("========================================");
     println!("Total: {} | Passed: {} | Failed: {}", html_files.len(), passed, failed);
     
@@ -816,4 +860,70 @@ fn test_all_html_files() {
     if failed > 0 {
         panic!("{} test(s) failed", failed);
     }
+}
+
+#[test]
+fn test_all_html_files() {
+    let html_files = get_test_html_files();
+    run_tests(&html_files, "All Tests");
+}
+
+#[test]
+fn test_layout_category() {
+    let html_files = get_test_files_by_category("layout");
+    run_tests(&html_files, "Layout Tests");
+}
+
+#[test]
+fn test_flexbox_category() {
+    let html_files = get_test_files_by_category("flexbox");
+    run_tests(&html_files, "Flexbox Tests");
+}
+
+#[test]
+fn test_grid_category() {
+    let html_files = get_test_files_by_category("grid");
+    run_tests(&html_files, "Grid Tests");
+}
+
+#[test]
+fn test_positioning_category() {
+    let html_files = get_test_files_by_category("positioning");
+    run_tests(&html_files, "Positioning Tests");
+}
+
+#[test]
+fn test_box_model_category() {
+    let html_files = get_test_files_by_category("box-model");
+    run_tests(&html_files, "Box Model Tests");
+}
+
+#[test]
+fn test_float_category() {
+    let html_files = get_test_files_by_category("float");
+    run_tests(&html_files, "Float Tests");
+}
+
+#[test]
+fn test_table_category() {
+    let html_files = get_test_files_by_category("table");
+    run_tests(&html_files, "Table Tests");
+}
+
+#[test]
+fn test_columns_category() {
+    let html_files = get_test_files_by_category("columns");
+    run_tests(&html_files, "Columns Tests");
+}
+
+#[test]
+fn test_text_category() {
+    let html_files = get_test_files_by_category("text");
+    run_tests(&html_files, "Text Tests");
+}
+
+#[test]
+fn test_visual_category() {
+    let html_files = get_test_files_by_category("visual");
+    run_tests(&html_files, "Visual Tests");
 }
