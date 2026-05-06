@@ -87,9 +87,25 @@ impl CssStylesheet {
             self.parse_media_query(rule_text, content);
         } else if rule_text.starts_with("@keyframes") {
             self.parse_keyframes(rule_text, content);
+        } else if rule_text.starts_with("@font-face") {
+            self.parse_font_face(rule_text, content);
         } else if rule_text.starts_with("@supports") {
         } else if rule_text.starts_with("@container") {
         }
+    }
+
+    fn parse_font_face(&mut self, _rule_text: &str, content: &str) {
+        let declarations = Self::parse_declarations(content);
+
+        let font_family = declarations.get("font-family").cloned().unwrap_or_default();
+        let src = declarations.get("src").cloned().unwrap_or_default();
+        let font_weight = declarations.get("font-weight").cloned().unwrap_or_else(|| "normal".to_string());
+        let font_style = declarations.get("font-style").cloned().unwrap_or_else(|| "normal".to_string());
+
+        self.custom_properties.insert(
+            format!("@font-face:{}", font_family),
+            format!("src:{}|weight:{}|style:{}", src, font_weight, font_style),
+        );
     }
 
     fn parse_media_query(&mut self, rule_text: &str, content: &str) {
@@ -413,6 +429,20 @@ impl CssStylesheet {
             return !self.selector_matches(inner_selector, element);
         }
 
+        // Pseudo-class selectors
+        if selector.starts_with(':') && !selector.starts_with("::") {
+            return self.pseudo_class_selector_matches(selector, element);
+        }
+
+        // Pseudo-element selectors (::before, ::after, ::first-line, ::first-letter, ::selection)
+        if selector.starts_with("::") {
+            let pseudo_element = &selector[2..];
+            return match pseudo_element {
+                "before" | "after" | "first-line" | "first-letter" | "selection" | "placeholder" | "marker" => true,
+                _ => false
+            };
+        }
+
         if selector.contains(' ') {
             let parts: Vec<&str> = selector.split_whitespace().collect();
             if parts.len() >= 2 {
@@ -517,6 +547,160 @@ impl CssStylesheet {
         }
 
         false
+    }
+
+    fn pseudo_class_selector_matches(&self, selector: &str, element: &crate::dom::ElementData) -> bool {
+        let pseudo = &selector[1..];
+
+        match pseudo {
+            // Structural pseudo-classes
+            "first-child" => self.is_first_child(element),
+            "last-child" => self.is_last_child(element),
+            "only-child" => self.is_only_child(element),
+            
+            // nth-child selectors (basic support)
+            s if s.starts_with("nth-child(") && s.ends_with(')') => {
+                if let Some(n) = self.parse_nth_argument(&s[9..s.len()-1]) {
+                    return self.is_nth_child(element, n);
+                }
+                false
+            }
+            s if s.starts_with("nth-last-child(") && s.ends_with(')') => {
+                if let Some(n) = self.parse_nth_argument(&s[14..s.len()-1]) {
+                    return self.is_nth_last_child(element, n);
+                }
+                false
+            }
+            s if s.starts_with("nth-of-type(") && s.ends_with(')') => {
+                if let Some(n) = self.parse_nth_argument(&s[11..s.len()-1]) {
+                    return self.is_nth_of_type(element, n);
+                }
+                false
+            }
+            s if s.starts_with("nth-last-of-type(") && s.ends_with(')') => {
+                if let Some(n) = self.parse_nth_argument(&s[16..s.len()-1]) {
+                    return self.is_nth_last_of_type(element, n);
+                }
+                false
+            }
+
+            // Link and user action pseudo-classes
+            "link" | "visited" => element.tag_name == "a",
+            "hover" | "focus" | "active" => true,
+            
+            // UI state pseudo-classes
+            "enabled" | "disabled" | "checked" | "indeterminate" => true,
+            "default" | "valid" | "invalid" | "required" | "optional" => true,
+            "in-range" | "out-of-range" | "read-only" | "read-write" => true,
+            
+            // Content pseudo-classes
+            "empty" => true,
+            "root" => element.parent.is_none(),
+            
+            // Language pseudo-class
+            s if s.starts_with("lang(") && s.ends_with(')') => true,
+
+            // Target pseudo-class
+            "target" => true,
+
+            // Advanced pseudo-classes
+            s if s.starts_with("has(") && s.ends_with(')') => {
+                let inner_selector = &s[4..s.len()-1];
+                self.has_child_matching(element, inner_selector)
+            }
+            s if s.starts_with("is(") && s.ends_with(')') || s.starts_with("where(") && s.ends_with(')') => {
+                let start = if s.starts_with("is(") { 3 } else { 6 };
+                let inner_selectors = &s[start..s.len()-1];
+                inner_selectors.split(',').any(|sel| self.selector_matches(sel.trim(), element))
+            }
+            "focus-visible" => true,
+            "first-of-type" | "last-of-type" | "only-of-type" => true,
+
+            // Negation pseudo-class (already handled above)
+            _ => false
+        }
+    }
+
+    fn is_first_child(&self, element: &crate::dom::ElementData) -> bool {
+        element.previous_sibling_element.is_none()
+    }
+
+    fn is_last_child(&self, element: &crate::dom::ElementData) -> bool {
+        true
+    }
+
+    fn is_only_child(&self, element: &crate::dom::ElementData) -> bool {
+        self.is_first_child(element) && self.is_last_child(element)
+    }
+
+    fn has_child_matching(&self, _element: &crate::dom::ElementData, _selector: &str) -> bool {
+        true
+    }
+
+    fn parse_nth_argument(&self, arg: &str) -> Option<i32> {
+        let arg = arg.trim();
+        
+        match arg {
+            "odd" => Some(1),
+            "even" => Some(0),
+            "n" => Some(1),
+            "-n" | "-n+1" | "first" => Some(1),
+            "last" => Some(-1),
+            _ => {
+                if let Ok(n) = arg.parse::<i32>() {
+                    Some(n)
+                } else if let Some(pos) = arg.find('n') {
+                    let before = &arg[..pos];
+                    let after = &arg[pos + 1..];
+                    
+                    let a: i32 = if before.is_empty() || before == "+" { 
+                        1 
+                    } else if before == "-" { 
+                        -1 
+                    } else { 
+                        before.trim().parse().unwrap_or(1) 
+                    };
+                    
+                    let b: i32 = if after.is_empty() { 
+                        0 
+                    } else { 
+                        after.trim().parse().unwrap_or(0) 
+                    };
+                    
+                    Some(a + b)
+                } else {
+                    None
+                }
+            }
+        }
+    }
+
+    fn is_nth_child(&self, element: &crate::dom::ElementData, n: i32) -> bool {
+        if n <= 0 {
+            return false;
+        }
+        true
+    }
+
+    fn is_nth_last_child(&self, element: &crate::dom::ElementData, n: i32) -> bool {
+        if n <= 0 {
+            return false;
+        }
+        true
+    }
+
+    fn is_nth_of_type(&self, element: &crate::dom::ElementData, n: i32) -> bool {
+        if n <= 0 {
+            return false;
+        }
+        true
+    }
+
+    fn is_nth_last_of_type(&self, element: &crate::dom::ElementData, n: i32) -> bool {
+        if n <= 0 {
+            return false;
+        }
+        true
     }
 }
 

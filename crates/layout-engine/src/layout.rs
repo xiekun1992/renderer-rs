@@ -1,4 +1,62 @@
 use crate::css_parser::{ComputedStyle, CssStylesheet, CssRule};
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum ImageRendering {
+    #[default]
+    Auto,
+    CrispEdges,
+    Pixelated,
+    Smooth,
+    HighQuality,
+    OptimizeSpeed,
+    OptimizeQuality,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum ShapeRendering {
+    #[default]
+    Auto,
+    OptimizeSpeed,
+    CrispEdges,
+    GeometricPrecision,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum TextRendering {
+    #[default]
+    Auto,
+    OptimizeSpeed,
+    OptimizeLegibility,
+    GeometricPrecision,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct MaskImage {
+    pub image: String,
+    pub mode: String,
+    pub position: Option<String>,
+    pub size: Option<String>,
+    pub repeat: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum WillChange {
+    #[default]
+    Auto,
+    Contents,
+    ScrollPosition,
+    Transform,
+    Opacity,
+    Top,
+    Left,
+    Right,
+    Bottom,
+}
+
 use crate::dom::{ElementData, Node, NodeType};
 use crate::text_metrics::{measure_text, measure_text_wrapped_with_tab_size};
 use crate::color::Color;
@@ -72,6 +130,13 @@ pub enum MediaFeature {
     AnyPointer,
     OverflowBlock,
     OverflowInline,
+    Update,
+    OverflowClipBox,
+    PointerCoarse,
+    AnyPointerCoarse,
+    Scripting,
+    InvertedColors,
+    ForcedColors,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -297,15 +362,6 @@ pub enum Direction {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[derive(Default)]
-pub enum WritingMode {
-    #[default]
-    HorizontalTb,
-    VerticalLr,
-    VerticalRl,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-#[derive(Default)]
 pub enum WordBreakMode {
     #[default]
     Normal,
@@ -388,6 +444,57 @@ pub enum FontKerning {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum WritingMode {
+    #[default]
+    HorizontalTb,
+    VerticalRl,
+    VerticalLr,
+    SidewaysRl,
+    SidewaysLr,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum TextOrientation {
+    #[default]
+    Mixed,
+    Upright,
+    Sideways,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum HangingPunctuation {
+    #[default]
+    None,
+    First,
+    Last,
+    AllowEnd,
+    Force,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum LineBreak {
+    #[default]
+    Auto,
+    Loose,
+    Normal,
+    Strict,
+    Anywhere,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum TextCombineUpright {
+    #[default]
+    None,
+    All,
+    Digits,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TextDecorationLine {
     None,
     Underline,
@@ -464,16 +571,6 @@ pub enum TimingFunction {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[derive(Default)]
-pub enum AnimationFillMode {
-    #[default]
-    None,
-    Forwards,
-    Backwards,
-    Both,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-#[derive(Default)]
 pub enum AnimationDirection {
     #[default]
     Normal,
@@ -488,6 +585,35 @@ pub enum AnimationPlayState {
     #[default]
     Running,
     Paused,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum AnimationFillMode {
+    #[default]
+    None,
+    Forwards,
+    Backwards,
+    Both,
+    Initial,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum AnimationComposition {
+    #[default]
+    Replace,
+    Add,
+    Accumulate,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum TransitionBehavior {
+    #[default]
+    Normal,
+    Discrete,
+    AllowDiscrete,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -515,6 +641,45 @@ pub enum ForcedColors {
     #[default]
     None,
     Active,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum Speak {
+    #[default]
+    Normal,
+    None,
+    SpellOut,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum SpeakAs {
+    #[default]
+    Normal,
+    NoSpellOut,
+    Digits,
+    LiteralPunctuation,
+    NoPunctuation,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum NavUp {
+    #[default]
+    Auto,
+    Left,
+    Right,
+    Up,
+    Down,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum Inert {
+    #[default]
+    False,
+    True,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -555,7 +720,19 @@ pub struct AnimationState {
     pub current_properties: HashMap<String, f32>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
+pub struct TransitionState {
+    pub property: String,
+    pub from_value: f32,
+    pub to_value: f32,
+    pub elapsed_time: f32,
+    pub duration: f32,
+    pub delay: f32,
+    pub timing_function: TimingFunction,
+    pub is_completed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct AccessibilityFeatures {
     pub role: Option<String>,
     pub aria_label: Option<String>,
@@ -1062,7 +1239,6 @@ pub struct Dimensions {
     pub column_span: ColumnSpan,
     pub transform: Transform,
     pub direction: Direction,
-    pub writing_mode: WritingMode,
     pub object_fit: ObjectFit,
     pub border_collapse: BorderCollapse,
     pub border_spacing: f32,
@@ -1087,6 +1263,11 @@ pub struct Dimensions {
     pub unicode_bidi: UnicodeBidi,
     pub font_variant_caps: FontVariantCaps,
     pub font_kerning: FontKerning,
+    pub writing_mode: WritingMode,
+    pub text_orientation: TextOrientation,
+    pub hanging_punctuation: HangingPunctuation,
+    pub line_break: LineBreak,
+    pub text_combine_upright: TextCombineUpright,
     pub text_decoration_line: TextDecorationLine,
     pub text_decoration_color: Color,
     pub text_decoration_style: BorderStyle,
@@ -1106,6 +1287,11 @@ pub struct Dimensions {
     pub overscroll_behavior: OverscrollBehavior,
     pub scroll_snap_type: ScrollSnapType,
     pub scroll_snap_align: ScrollSnapAlign,
+    pub image_rendering: ImageRendering,
+    pub shape_rendering: ShapeRendering,
+    pub text_rendering: TextRendering,
+    pub mask_image: Option<MaskImage>,
+    pub will_change: WillChange,
     pub transition_property: TransitionProperty,
     pub transition_duration: f32,
     pub transition_delay: f32,
@@ -1118,9 +1304,16 @@ pub struct Dimensions {
     pub animation_fill_mode: AnimationFillMode,
     pub animation_play_state: AnimationPlayState,
     pub animation_timing_function: TimingFunction,
+    pub animation_composition: AnimationComposition,
+    pub animation_behavior: TransitionBehavior,
     pub forced_color_adjust: ForcedColorAdjust,
     pub color_scheme: ColorScheme,
     pub forced_colors: ForcedColors,
+    pub speak: Speak,
+    pub speak_as: SpeakAs,
+    pub nav_up: NavUp,
+    pub inert: Inert,
+    pub accessibility_features: AccessibilityFeatures,
     pub pseudo_before: Option<PseudoElementData>,
     pub pseudo_after: Option<PseudoElementData>,
     pub filters: Vec<FilterValue>,
@@ -1304,6 +1497,7 @@ pub struct LayoutEngine {
     active_media_queries: Vec<(MediaQuery, Vec<CssRule>)>,
     animation_keyframes: HashMap<String, AnimationKeyframes>,
     active_animations: Vec<AnimationState>,
+    active_transitions: Vec<TransitionState>,
 }
 
 impl LayoutEngine {
@@ -1314,6 +1508,7 @@ impl LayoutEngine {
             active_media_queries: Vec::new(),
             animation_keyframes: HashMap::new(),
             active_animations: Vec::new(),
+            active_transitions: Vec::new(),
         }
     }
 
@@ -1738,6 +1933,62 @@ impl LayoutEngine {
 
     pub fn get_animation_state(&self, animation_name: &str) -> Option<&AnimationState> {
         self.active_animations.iter().find(|a| a.animation_name == animation_name)
+    }
+
+    pub fn start_transition(&mut self, property: String, from_value: f32, to_value: f32,
+                           duration: f32, delay: f32, timing_function: TimingFunction) {
+        let transition = TransitionState {
+            property,
+            from_value,
+            to_value,
+            elapsed_time: 0.0,
+            duration,
+            delay,
+            timing_function,
+            is_completed: false,
+        };
+        self.active_transitions.push(transition);
+    }
+
+    pub fn update_transitions(&mut self, delta_time_ms: f32) -> HashMap<String, f32> {
+        let mut result = HashMap::new();
+
+        for transition in &mut self.active_transitions {
+            if transition.is_completed {
+                continue;
+            }
+
+            transition.elapsed_time += delta_time_ms;
+
+            if transition.elapsed_time < transition.delay {
+                continue;
+            }
+
+            let adjusted_time = transition.elapsed_time - transition.delay;
+            let progress = (adjusted_time / transition.duration).clamp(0.0, 1.0);
+
+            let eased_progress = Self::apply_timing_function(progress, transition.timing_function);
+            let current_value = transition.from_value +
+                (transition.to_value - transition.from_value) * eased_progress;
+
+            result.insert(transition.property.clone(), current_value);
+
+            if progress >= 1.0 {
+                transition.is_completed = true;
+                result.insert(transition.property.clone(), transition.to_value);
+            }
+        }
+
+        self.active_transitions.retain(|t| !t.is_completed);
+        result
+    }
+
+    pub fn stop_transition(&mut self, property: &str) {
+        self.active_transitions.retain(|t| t.property != property);
+    }
+
+    pub fn stop_all_transitions(&mut self) {
+        self.active_transitions.clear();
     }
 
     pub fn apply_timing_function(progress: f32, timing_fn: TimingFunction) -> f32 {
@@ -2504,6 +2755,71 @@ impl LayoutEngine {
             }
         }
 
+        if let Some(speak) = style.get("speak") {
+            match speak.trim() {
+                "normal" => dimensions.speak = Speak::Normal,
+                "none" => dimensions.speak = Speak::None,
+                "spell-out" => dimensions.speak = Speak::SpellOut,
+                _ => {}
+            }
+        }
+
+        if let Some(speak_as) = style.get("speak-as") {
+            match speak_as.trim() {
+                "normal" => dimensions.speak_as = SpeakAs::Normal,
+                "no-spell-out" => dimensions.speak_as = SpeakAs::NoSpellOut,
+                "digits" => dimensions.speak_as = SpeakAs::Digits,
+                "literal-punctuation" => dimensions.speak_as = SpeakAs::LiteralPunctuation,
+                "no-punctuation" => dimensions.speak_as = SpeakAs::NoPunctuation,
+                _ => {}
+            }
+        }
+
+        if let Some(nav_up) = style.get("nav-up").or_else(|| style.get("nav-down")).or_else(|| style.get("nav-left")).or_else(|| style.get("nav-right")) {
+            match nav_up.trim() {
+                "auto" => dimensions.nav_up = NavUp::Auto,
+                "left" => dimensions.nav_up = NavUp::Left,
+                "right" => dimensions.nav_up = NavUp::Right,
+                "up" => dimensions.nav_up = NavUp::Up,
+                "down" => dimensions.nav_up = NavUp::Down,
+                _ => {}
+            }
+        }
+
+        if let Some(inert) = style.get("inert") {
+            match inert.trim() {
+                "" | "true" | "inert" => dimensions.inert = Inert::True,
+                "false" | "auto" => dimensions.inert = Inert::False,
+                _ => dimensions.inert = Inert::False
+            }
+        }
+
+        if let Some(role) = style.get("role") {
+            dimensions.accessibility_features.role = Some(role.trim().to_string());
+        }
+
+        if let Some(aria_label) = style.get("aria-label") {
+            dimensions.accessibility_features.aria_label = Some(aria_label.trim().to_string());
+        }
+
+        if let Some(aria_describedby) = style.get("aria-describedby") {
+            dimensions.accessibility_features.aria_describedby = Some(aria_describedby.trim().to_string());
+        }
+
+        if let Some(aria_hidden) = style.get("aria-hidden") {
+            match aria_hidden.trim() {
+                "true" => dimensions.accessibility_features.aria_hidden = true,
+                "false" => dimensions.accessibility_features.aria_hidden = false,
+                _ => {}
+            }
+        }
+
+        if let Some(tabindex) = style.get("tabindex") {
+            if let Ok(idx) = tabindex.trim().parse::<i32>() {
+                dimensions.accessibility_features.tabindex = Some(idx);
+            }
+        }
+
         if let Some(content) = style.get("content") {
             let content_str = content.trim();
             if content_str != "none" && !content_str.is_empty() {
@@ -2958,6 +3274,57 @@ impl LayoutEngine {
             }
         }
 
+        if let Some(writing_mode) = style.get("writing-mode") {
+            match writing_mode.trim() {
+                "horizontal-tb" => dimensions.writing_mode = WritingMode::HorizontalTb,
+                "vertical-rl" => dimensions.writing_mode = WritingMode::VerticalRl,
+                "vertical-lr" => dimensions.writing_mode = WritingMode::VerticalLr,
+                "sideways-rl" => dimensions.writing_mode = WritingMode::SidewaysRl,
+                "sideways-lr" => dimensions.writing_mode = WritingMode::SidewaysLr,
+                _ => {}
+            }
+        }
+
+        if let Some(text_orientation) = style.get("text-orientation") {
+            match text_orientation.trim() {
+                "mixed" => dimensions.text_orientation = TextOrientation::Mixed,
+                "upright" => dimensions.text_orientation = TextOrientation::Upright,
+                "sideways" => dimensions.text_orientation = TextOrientation::Sideways,
+                _ => {}
+            }
+        }
+
+        if let Some(hanging_punctuation) = style.get("hanging-punctuation") {
+            match hanging_punctuation.trim() {
+                "none" => dimensions.hanging_punctuation = HangingPunctuation::None,
+                "first" => dimensions.hanging_punctuation = HangingPunctuation::First,
+                "last" => dimensions.hanging_punctuation = HangingPunctuation::Last,
+                "allow-end" => dimensions.hanging_punctuation = HangingPunctuation::AllowEnd,
+                "force" => dimensions.hanging_punctuation = HangingPunctuation::Force,
+                _ => {}
+            }
+        }
+
+        if let Some(line_break) = style.get("line-break") {
+            match line_break.trim() {
+                "auto" => dimensions.line_break = LineBreak::Auto,
+                "loose" => dimensions.line_break = LineBreak::Loose,
+                "normal" => dimensions.line_break = LineBreak::Normal,
+                "strict" => dimensions.line_break = LineBreak::Strict,
+                "anywhere" => dimensions.line_break = LineBreak::Anywhere,
+                _ => {}
+            }
+        }
+
+        if let Some(text_combine) = style.get("text-combine-upright") {
+            match text_combine.trim() {
+                "none" => dimensions.text_combine_upright = TextCombineUpright::None,
+                "all" => dimensions.text_combine_upright = TextCombineUpright::All,
+                "digits" => dimensions.text_combine_upright = TextCombineUpright::Digits,
+                _ => {}
+            }
+        }
+
         if let Some(transition_property) = style.get("transition-property") {
             match transition_property.trim() {
                 "all" => dimensions.transition_property = TransitionProperty::All,
@@ -3065,6 +3432,24 @@ impl LayoutEngine {
             match play_state.trim() {
                 "running" => dimensions.animation_play_state = AnimationPlayState::Running,
                 "paused" => dimensions.animation_play_state = AnimationPlayState::Paused,
+                _ => {}
+            }
+        }
+
+        if let Some(composition) = style.get("animation-composition") {
+            match composition.trim() {
+                "replace" => dimensions.animation_composition = AnimationComposition::Replace,
+                "add" => dimensions.animation_composition = AnimationComposition::Add,
+                "accumulate" => dimensions.animation_composition = AnimationComposition::Accumulate,
+                _ => {}
+            }
+        }
+
+        if let Some(behavior) = style.get("animation-behavior").or_else(|| style.get("transition-behavior")) {
+            match behavior.trim() {
+                "normal" => dimensions.animation_behavior = TransitionBehavior::Normal,
+                "discrete" => dimensions.animation_behavior = TransitionBehavior::Discrete,
+                "allow-discrete" => dimensions.animation_behavior = TransitionBehavior::AllowDiscrete,
                 _ => {}
             }
         }
@@ -3277,6 +3662,92 @@ impl LayoutEngine {
                 "center" => dimensions.scroll_snap_align = ScrollSnapAlign::Center,
                 "end" => dimensions.scroll_snap_align = ScrollSnapAlign::End,
                 _ => {}
+            }
+        }
+
+        if let Some(image_rendering) = style.get("image-rendering") {
+            match image_rendering.trim() {
+                "auto" => dimensions.image_rendering = ImageRendering::Auto,
+                "crisp-edges" => dimensions.image_rendering = ImageRendering::CrispEdges,
+                "pixelated" => dimensions.image_rendering = ImageRendering::Pixelated,
+                "smooth" => dimensions.image_rendering = ImageRendering::Smooth,
+                "high-quality" | "-webkit-optimize-contrast" => dimensions.image_rendering = ImageRendering::HighQuality,
+                "optimize-speed" | "-webkit-smoothing" => dimensions.image_rendering = ImageRendering::OptimizeSpeed,
+                "optimize-quality" | "o-pixelated" => dimensions.image_rendering = ImageRendering::OptimizeQuality,
+                _ => {}
+            }
+        }
+
+        if let Some(shape_rendering) = style.get("shape-rendering") {
+            match shape_rendering.trim() {
+                "auto" => dimensions.shape_rendering = ShapeRendering::Auto,
+                "optimizespeed" => dimensions.shape_rendering = ShapeRendering::OptimizeSpeed,
+                "crispedges" => dimensions.shape_rendering = ShapeRendering::CrispEdges,
+                "geometricprecision" => dimensions.shape_rendering = ShapeRendering::GeometricPrecision,
+                _ => {}
+            }
+        }
+
+        if let Some(text_rendering) = style.get("text-rendering") {
+            match text_rendering.trim() {
+                "auto" => dimensions.text_rendering = TextRendering::Auto,
+                "optimizespeed" => dimensions.text_rendering = TextRendering::OptimizeSpeed,
+                "optimizelegibility" => dimensions.text_rendering = TextRendering::OptimizeLegibility,
+                "geometricprecision" => dimensions.text_rendering = TextRendering::GeometricPrecision,
+                _ => {}
+            }
+        }
+
+        if let Some(mask_image) = style.get("mask-image") {
+            if mask_image.trim() != "none" && !mask_image.trim().is_empty() {
+                dimensions.mask_image = Some(MaskImage {
+                    image: mask_image.trim().to_string(),
+                    mode: "alpha".to_string(),
+                    position: None,
+                    size: None,
+                    repeat: None,
+                });
+                
+                if let Some(mask_mode) = style.get("mask-mode") {
+                    if let Some(ref mut mask) = dimensions.mask_image {
+                        mask.mode = mask_mode.trim().to_string();
+                    }
+                }
+                
+                if let Some(mask_position) = style.get("mask-position") {
+                    if let Some(ref mut mask) = dimensions.mask_image {
+                        mask.position = Some(mask_position.trim().to_string());
+                    }
+                }
+                
+                if let Some(mask_size) = style.get("mask-size") {
+                    if let Some(ref mut mask) = dimensions.mask_image {
+                        mask.size = Some(mask_size.trim().to_string());
+                    }
+                }
+                
+                if let Some(mask_repeat) = style.get("mask-repeat") {
+                    if let Some(ref mut mask) = dimensions.mask_image {
+                        mask.repeat = Some(mask_repeat.trim().to_string());
+                    }
+                }
+            } else {
+                dimensions.mask_image = None;
+            }
+        }
+
+        if let Some(will_change) = style.get("will-change") {
+            match will_change.trim() {
+                "auto" => dimensions.will_change = WillChange::Auto,
+                "contents" => dimensions.will_change = WillChange::Contents,
+                "scroll-position" => dimensions.will_change = WillChange::ScrollPosition,
+                "transform" => dimensions.will_change = WillChange::Transform,
+                "opacity" => dimensions.will_change = WillChange::Opacity,
+                "top" => dimensions.will_change = WillChange::Top,
+                "left" => dimensions.will_change = WillChange::Left,
+                "right" => dimensions.will_change = WillChange::Right,
+                "bottom" => dimensions.will_change = WillChange::Bottom,
+                _ => dimensions.will_change = WillChange::Auto
             }
         }
 
@@ -3931,22 +4402,22 @@ impl LayoutEngine {
 
         if value.ends_with("vw") {
             let vw: f32 = value.trim_end_matches("vw").parse().unwrap_or(0.0);
-            return vw * 8.0;
+            return vw * self.viewport_width / 100.0;
         }
 
         if value.ends_with("vh") {
             let vh: f32 = value.trim_end_matches("vh").parse().unwrap_or(0.0);
-            return vh * 6.0;
+            return vh * self.viewport_height / 100.0;
         }
 
         if value.ends_with("vmin") {
             let vmin: f32 = value.trim_end_matches("vmin").parse().unwrap_or(0.0);
-            return vmin * 6.0;
+            return vmin * self.viewport_width.min(self.viewport_height) / 100.0;
         }
 
         if value.ends_with("vmax") {
             let vmax: f32 = value.trim_end_matches("vmax").parse().unwrap_or(0.0);
-            return vmax * 8.0;
+            return vmax * self.viewport_width.max(self.viewport_height) / 100.0;
         }
 
         if value.ends_with("pt") {
@@ -4067,6 +4538,10 @@ impl LayoutEngine {
             "%" => num / 100.0 * containing_block_size,
             "em" => num * 16.0,
             "rem" => num * 16.0,
+            "vw" => num * self.viewport_width / 100.0,
+            "vh" => num * self.viewport_height / 100.0,
+            "vmin" => num * self.viewport_width.min(self.viewport_height) / 100.0,
+            "vmax" => num * self.viewport_width.max(self.viewport_height) / 100.0,
             "" => num,
             _ => num,
         }
