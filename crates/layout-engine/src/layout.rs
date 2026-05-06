@@ -1,7 +1,8 @@
-use crate::css_parser::{ComputedStyle, CssStylesheet};
+use crate::css_parser::{ComputedStyle, CssStylesheet, CssRule};
 use crate::dom::{ElementData, Node, NodeType};
 use crate::text_metrics::{measure_text, measure_text_wrapped_with_tab_size};
 use crate::color::Color;
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[derive(Default)]
@@ -17,7 +18,6 @@ pub enum VerticalAlign {
     Super,
 }
 
-
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[derive(Default)]
 pub enum Visibility {
@@ -25,6 +25,135 @@ pub enum Visibility {
     Visible,
     Hidden,
     Collapse,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+#[derive(Default)]
+pub enum MediaType {
+    #[default]
+    All,
+    Screen,
+    Print,
+    Speech,
+    Tv,
+    Projection,
+    Handheld,
+    Braille,
+    Embossed,
+    Tty,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum MediaFeature {
+    #[default]
+    Width,
+    Height,
+    MinWidth,
+    MaxWidth,
+    MinHeight,
+    MaxHeight,
+    DeviceWidth,
+    DeviceHeight,
+    Orientation,
+    AspectRatio,
+    Color,
+    ColorIndex,
+    Monochrome,
+    Resolution,
+    Scan,
+    Grid,
+    PrefersColorScheme,
+    PrefersReducedMotion,
+    PrefersContrast,
+    Hover,
+    Pointer,
+    AnyHover,
+    AnyPointer,
+    OverflowBlock,
+    OverflowInline,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum MediaCondition {
+    Feature(MediaFeature, String, f32),
+    And(Vec<MediaCondition>),
+    Or(Vec<MediaCondition>),
+    Not(Box<MediaCondition>),
+}
+
+#[derive(Debug, Clone)]
+pub struct MediaQuery {
+    pub media_type: Option<MediaType>,
+    pub conditions: Vec<MediaCondition>,
+    pub only: bool,
+    pub not: bool,
+}
+
+impl MediaQuery {
+    pub fn new() -> Self {
+        Self {
+            media_type: None,
+            conditions: Vec::new(),
+            only: false,
+            not: false,
+        }
+    }
+
+    pub fn matches(&self, viewport_width: f32, viewport_height: f32) -> bool {
+        for condition in &self.conditions {
+            if !self.evaluate_condition(condition, viewport_width, viewport_height) {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn evaluate_condition(&self, condition: &MediaCondition, width: f32, height: f32) -> bool {
+        match condition {
+            MediaCondition::Feature(feature, op, value) => {
+                self.evaluate_feature(feature, op, *value, width, height)
+            }
+            MediaCondition::And(conditions) => {
+                conditions.iter().all(|c| self.evaluate_condition(c, width, height))
+            }
+            MediaCondition::Or(conditions) => {
+                conditions.iter().any(|c| self.evaluate_condition(c, width, height))
+            }
+            MediaCondition::Not(cond) => {
+                !self.evaluate_condition(cond.as_ref(), width, height)
+            }
+        }
+    }
+
+    fn evaluate_feature(&self, feature: &MediaFeature, _op: &str, value: f32, width: f32, height: f32) -> bool {
+        match feature {
+            MediaFeature::Width => self.compare_value(width, value, _op),
+            MediaFeature::Height => self.compare_value(height, value, _op),
+            MediaFeature::DeviceWidth => self.compare_value(width, value, _op),
+            MediaFeature::DeviceHeight => self.compare_value(height, value, _op),
+            MediaFeature::Orientation => {
+                if value == 1.0 { width > height } else { height >= width }
+            }
+            MediaFeature::AspectRatio => (width / height) == value,
+            MediaFeature::MinWidth => width >= value,
+            MediaFeature::MaxWidth => width <= value,
+            MediaFeature::MinHeight => height >= value,
+            MediaFeature::MaxHeight => height <= value,
+            _ => true
+        }
+    }
+
+    fn compare_value(&self, actual: f32, expected: f32, op: &str) -> bool {
+        match op {
+            "=" | ":" => actual == expected,
+            ">=" | "min-" => actual >= expected,
+            "<=" | "max-" => actual <= expected,
+            ">" => actual > expected,
+            "<" => actual < expected,
+            _ => actual == expected
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -386,6 +515,44 @@ pub enum ForcedColors {
     #[default]
     None,
     Active,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+#[derive(Default)]
+pub enum PseudoElement {
+    #[default]
+    None,
+    Before,
+    After,
+}
+
+#[derive(Debug, Clone)]
+pub struct PseudoElementData {
+    pub element_type: PseudoElement,
+    pub content: String,
+    pub style: ComputedStyle,
+}
+
+#[derive(Debug, Clone)]
+pub struct Keyframe {
+    pub offset: f32,
+    pub properties: HashMap<String, String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct AnimationKeyframes {
+    pub name: String,
+    pub keyframes: Vec<Keyframe>,
+}
+
+#[derive(Debug, Clone)]
+pub struct AnimationState {
+    pub animation_name: String,
+    pub current_iteration: f32,
+    pub elapsed_time: f32,
+    pub is_playing: bool,
+    pub is_reversed: bool,
+    pub current_properties: HashMap<String, f32>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -954,6 +1121,8 @@ pub struct Dimensions {
     pub forced_color_adjust: ForcedColorAdjust,
     pub color_scheme: ColorScheme,
     pub forced_colors: ForcedColors,
+    pub pseudo_before: Option<PseudoElementData>,
+    pub pseudo_after: Option<PseudoElementData>,
     pub filters: Vec<FilterValue>,
     pub backdrop_filters: Vec<FilterValue>,
 }
@@ -1132,6 +1301,9 @@ impl LayoutBox {
 pub struct LayoutEngine {
     viewport_width: f32,
     viewport_height: f32,
+    active_media_queries: Vec<(MediaQuery, Vec<CssRule>)>,
+    animation_keyframes: HashMap<String, AnimationKeyframes>,
+    active_animations: Vec<AnimationState>,
 }
 
 impl LayoutEngine {
@@ -1139,6 +1311,522 @@ impl LayoutEngine {
         Self {
             viewport_width,
             viewport_height,
+            active_media_queries: Vec::new(),
+            animation_keyframes: HashMap::new(),
+            active_animations: Vec::new(),
+        }
+    }
+
+    pub fn parse_media_query(query_str: &str) -> Option<MediaQuery> {
+        let query = query_str.trim();
+        
+        if query.is_empty() {
+            return None;
+        }
+
+        let mut media_query = MediaQuery::new();
+        let mut rest = query;
+
+        if rest.starts_with("only ") {
+            media_query.only = true;
+            rest = &rest[5..];
+        } else if rest.starts_with("not ") {
+            media_query.not = true;
+            rest = &rest[4..];
+        }
+
+        let parts: Vec<&str> = rest.split_whitespace().collect();
+        
+        if !parts.is_empty() {
+            match parts[0] {
+                "all" => media_query.media_type = Some(MediaType::All),
+                "screen" => media_query.media_type = Some(MediaType::Screen),
+                "print" => media_query.media_type = Some(MediaType::Print),
+                "speech" => media_query.media_type = Some(MediaType::Speech),
+                _ => {}
+            }
+        }
+
+        for part in &parts[1..] {
+            if part.contains('(') && part.contains(')') {
+                if let Some(condition) = Self::parse_media_condition(part) {
+                    media_query.conditions.push(condition);
+                }
+            }
+        }
+
+        Some(media_query)
+    }
+
+    fn parse_media_condition(condition_str: &str) -> Option<MediaCondition> {
+        let condition = condition_str.trim();
+
+        if condition.contains(" and ") || condition.contains(" and(") {
+            let parts: Vec<&str> = condition.split("and").collect();
+            let conditions: Vec<MediaCondition> = parts.iter()
+                .filter_map(|p| Self::parse_single_condition(p.trim()))
+                .collect();
+            return Some(MediaCondition::And(conditions));
+        }
+
+        if condition.contains(",") {
+            let parts: Vec<&str> = condition.split(',').collect();
+            let conditions: Vec<MediaCondition> = parts.iter()
+                .filter_map(|p| Self::parse_single_condition(p.trim()))
+                .collect();
+            return Some(MediaCondition::Or(conditions));
+        }
+
+        Self::parse_single_condition(condition)
+    }
+
+    fn parse_single_condition(cond: &str) -> Option<MediaCondition> {
+        let cond = cond.trim().trim_start_matches('(').trim_end_matches(')');
+        
+        if cond.starts_with("not ") {
+            if let Some(inner) = Self::parse_single_condition(&cond[4..]) {
+                return Some(MediaCondition::Not(Box::new(inner)));
+            }
+        }
+
+        if let Some(paren_start) = cond.find('(') {
+            if let Some(paren_end) = cond.find(')') {
+                let feature_name = &cond[..paren_start];
+                let value_str = &cond[paren_start + 1..paren_end];
+                
+                let (feature, op, value) = Self::parse_feature_value(feature_name, value_str)?;
+                return Some(MediaCondition::Feature(feature, op, value));
+            }
+        }
+
+        None
+    }
+
+    fn parse_feature_value(feature_name: &str, value_str: &str) -> Option<(MediaFeature, String, f32)> {
+        let feature = match feature_name.trim() {
+            "min-width" | "width" => MediaFeature::MinWidth,
+            "max-width" => MediaFeature::MaxWidth,
+            "width" => MediaFeature::Width,
+            "min-height" | "height" => MediaFeature::MinHeight,
+            "max-height" => MediaFeature::MaxHeight,
+            "height" => MediaFeature::Height,
+            "orientation" => MediaFeature::Orientation,
+            "aspect-ratio" => MediaFeature::AspectRatio,
+            "prefers-color-scheme" => MediaFeature::PrefersColorScheme,
+            "prefers-reduced-motion" => MediaFeature::PrefersReducedMotion,
+            _ => return None
+        };
+
+        let value_str = value_str.trim();
+        let (op, num_str) = if value_str.starts_with(">=") {
+            (">=", &value_str[2..])
+        } else if value_str.starts_with("<=") {
+            ("<=", &value_str[2..])
+        } else if value_str.starts_with('>') {
+            (">", &value_str[1..])
+        } else if value_str.starts_with('<') {
+            ("<", &value_str[1..])
+        } else {
+            ("=", value_str)
+        };
+
+        let value = num_str.trim().trim_end_matches("px")
+            .parse::<f32>()
+            .unwrap_or_else(|_| {
+                match num_str.trim() {
+                    "landscape" => 1.0,
+                    "portrait" => 0.0,
+                    "light" | "no-preference" => 0.0,
+                    "dark" => 1.0,
+                    "reduce" | "no-preference" => 0.0,
+                    _ => 0.0
+                }
+            });
+
+        Some((feature, op.to_string(), value))
+    }
+
+    pub fn evaluate_media_queries(&mut self, stylesheet: &CssStylesheet) -> Vec<CssRule> {
+        let mut matched_rules = Vec::new();
+
+        for rule in &stylesheet.rules {
+            for selector in &rule.selectors {
+                if selector.starts_with("@media") {
+                    if let Some(query) = Self::parse_media_query(&selector[6..]) {
+                        if query.matches(self.viewport_width, self.viewport_height) {
+                            matched_rules.push(rule.clone());
+                            self.active_media_queries.push((query, vec![rule.clone()]));
+                        }
+                    }
+                } else {
+                    matched_rules.push(rule.clone());
+                }
+            }
+        }
+
+        matched_rules
+    }
+
+    pub fn parse_keyframes(&mut self, css: &str) {
+        let lines: Vec<&str> = css.lines().collect();
+        let mut in_keyframes = false;
+        let mut current_name = String::new();
+        let mut current_keyframes: Vec<Keyframe> = Vec::new();
+
+        for line in &lines {
+            let trimmed = line.trim();
+
+            if trimmed.starts_with("@keyframes") {
+                if let Some(name) = trimmed.trim_start_matches("@keyframes").trim().strip_suffix('{') {
+                    current_name = name.to_string();
+                    in_keyframes = true;
+                    current_keyframes.clear();
+                }
+                continue;
+            }
+
+            if in_keyframes && trimmed == "}" {
+                if !current_name.is_empty() && !current_keyframes.is_empty() {
+                    self.animation_keyframes.insert(current_name.clone(), AnimationKeyframes {
+                        name: current_name.clone(),
+                        keyframes: current_keyframes.clone(),
+                    });
+                }
+                in_keyframes = false;
+                current_name.clear();
+                current_keyframes.clear();
+                continue;
+            }
+
+            if in_keyframes && (trimmed.contains("from") || trimmed.contains("to") || trimmed.contains('%')) {
+                let keyframe = Self::parse_single_keyframe(trimmed);
+                if let Some(kf) = keyframe {
+                    current_keyframes.push(kf);
+                }
+            }
+        }
+
+        if !current_name.is_empty() && !current_keyframes.is_empty() {
+                self.animation_keyframes.insert(current_name.clone(), AnimationKeyframes {
+                    name: current_name,
+                keyframes: current_keyframes,
+            });
+        }
+    }
+
+    fn parse_single_keyframe(keyframe_str: &str) -> Option<Keyframe> {
+        let keyframe_str = keyframe_str.trim();
+
+        let offset = if keyframe_str.starts_with("from") {
+            0.0
+        } else if keyframe_str.starts_with("to") {
+            1.0
+        } else if let Some(percent_pos) = keyframe_str.find('%') {
+            let percent_str = &keyframe_str[..percent_pos];
+            match percent_str.trim().parse::<f32>() {
+                Ok(val) => val / 100.0,
+                Err(_) => return None
+            }
+        } else {
+            return None
+        };
+
+        if let Some(brace_start) = keyframe_str.find('{') {
+            if let Some(brace_end) = keyframe_str.rfind('}') {
+                let properties_str = &keyframe_str[brace_start + 1..brace_end];
+                let mut properties = HashMap::new();
+
+                for prop in properties_str.split(';') {
+                    let prop = prop.trim();
+                    if let Some(colon_pos) = prop.find(':') {
+                        let property = prop[..colon_pos].trim().to_string();
+                        let value = prop[colon_pos + 1..].trim().to_string();
+                        if !property.is_empty() && !value.is_empty() {
+                            properties.insert(property, value);
+                        }
+                    }
+                }
+
+                return Some(Keyframe { offset, properties })
+            }
+        }
+
+        None
+    }
+
+    pub fn start_animation(&mut self, animation_name: &str, duration_ms: f32, delay_ms: f32) -> Option<AnimationState> {
+        if let Some(keyframes) = self.animation_keyframes.get(animation_name) {
+            let state = AnimationState {
+                animation_name: animation_name.to_string(),
+                current_iteration: 0.0,
+                elapsed_time: -delay_ms,
+                is_playing: delay_ms <= 0.0,
+                is_reversed: false,
+                current_properties: HashMap::new(),
+            };
+
+            self.active_animations.push(state.clone());
+            Some(state)
+        } else {
+            None
+        }
+    }
+
+    pub fn update_animation(&mut self, delta_time_ms: f32) {
+        let keyframes_clone = self.animation_keyframes.clone();
+        let mut animation_updates: Vec<(usize, HashMap<String, f32>)> = Vec::new();
+
+        for (idx, anim) in self.active_animations.iter_mut().enumerate() {
+            if !anim.is_playing {
+                continue;
+            }
+
+            anim.elapsed_time += delta_time_ms;
+
+            if let Some(keyframes) = keyframes_clone.get(&anim.animation_name) {
+                if !keyframes.keyframes.is_empty() {
+                    let total_duration = keyframes.keyframes.last()
+                        .map(|kf| kf.offset * 1000.0)
+                        .unwrap_or(1000.0);
+
+                    while anim.elapsed_time >= total_duration {
+                        anim.elapsed_time -= total_duration;
+                        anim.current_iteration += 1.0;
+
+                        if anim.current_iteration >= 2.0 {
+                            break;
+                        }
+                    }
+
+                    let progress = anim.elapsed_time / total_duration.clamp(0.001, f32::MAX);
+                    let interpolated = Self::interpolate_keyframes_static(&keyframes.keyframes, progress);
+                    animation_updates.push((idx, interpolated));
+                }
+            }
+        }
+
+        for (idx, properties) in animation_updates {
+            if let Some(anim) = self.active_animations.get_mut(idx) {
+                anim.current_properties = properties;
+            }
+        }
+    }
+
+    fn interpolate_keyframes_static(keyframes: &[Keyframe], progress: f32) -> HashMap<String, f32> {
+        let mut result = HashMap::new();
+
+        if keyframes.len() == 1 {
+            for (prop, value) in &keyframes[0].properties {
+                if let Ok(val) = value.parse::<f32>() {
+                    result.insert(prop.clone(), val);
+                }
+            }
+            return result;
+        }
+
+        let mut prev_idx = 0;
+        let mut next_idx = keyframes.len() - 1;
+
+        for (i, kf) in keyframes.iter().enumerate() {
+            if kf.offset <= progress {
+                prev_idx = i;
+            }
+            if kf.offset >= progress && i < next_idx {
+                next_idx = i;
+            }
+        }
+
+        let prev_kf = &keyframes[prev_idx];
+        let next_kf = &keyframes[next_idx];
+
+        let range = next_kf.offset - prev_kf.offset;
+        let local_progress = if range > 0.001 {
+            (progress - prev_kf.offset) / range
+        } else {
+            0.0
+        }.clamp(0.0, 1.0);
+
+        let all_properties: std::collections::HashSet<&String> = prev_kf.properties.keys()
+            .chain(next_kf.properties.keys())
+            .collect();
+
+        for prop in all_properties {
+            let prev_val = prev_kf.properties.get(prop)
+                .and_then(|v| v.parse::<f32>().ok())
+                .unwrap_or(0.0);
+            let next_val = next_kf.properties.get(prop)
+                .and_then(|v| v.parse::<f32>().ok())
+                .unwrap_or(prev_val);
+
+            result.insert(prop.clone(), prev_val + (next_val - prev_val) * local_progress);
+        }
+
+        result
+    }
+
+    fn interpolate_keyframes(&self, keyframes: &[Keyframe], progress: f32) -> HashMap<String, f32> {
+        let mut result = HashMap::new();
+
+        if keyframes.len() == 1 {
+            for (prop, value) in &keyframes[0].properties {
+                if let Ok(val) = value.parse::<f32>() {
+                    result.insert(prop.clone(), val);
+                }
+            }
+            return result;
+        }
+
+        let mut prev_idx = 0;
+        let mut next_idx = keyframes.len() - 1;
+
+        for (i, kf) in keyframes.iter().enumerate() {
+            if kf.offset <= progress {
+                prev_idx = i;
+            }
+            if kf.offset >= progress && i < next_idx {
+                next_idx = i;
+            }
+        }
+
+        let prev_kf = &keyframes[prev_idx];
+        let next_kf = &keyframes[next_idx];
+
+        let range = next_kf.offset - prev_kf.offset;
+        let local_progress = if range > 0.001 {
+            (progress - prev_kf.offset) / range
+        } else {
+            0.0
+        }.clamp(0.0, 1.0);
+
+        let all_properties: std::collections::HashSet<&String> = prev_kf.properties.keys()
+            .chain(next_kf.properties.keys())
+            .collect();
+
+        for prop in all_properties {
+            let prev_val = prev_kf.properties.get(prop)
+                .and_then(|v| v.parse::<f32>().ok())
+                .unwrap_or(0.0);
+            let next_val = next_kf.properties.get(prop)
+                .and_then(|v| v.parse::<f32>().ok())
+                .unwrap_or(prev_val);
+
+            result.insert(prop.clone(), prev_val + (next_val - prev_val) * local_progress);
+        }
+
+        result
+    }
+
+    pub fn stop_animation(&mut self, animation_name: &str) {
+        self.active_animations.retain(|a| a.animation_name != animation_name);
+    }
+
+    pub fn pause_animation(&mut self, animation_name: &str) {
+        for anim in &mut self.active_animations {
+            if anim.animation_name == animation_name {
+                anim.is_playing = false;
+            }
+        }
+    }
+
+    pub fn resume_animation(&mut self, animation_name: &str) {
+        for anim in &mut self.active_animations {
+            if anim.animation_name == animation_name {
+                anim.is_playing = true;
+            }
+        }
+    }
+
+    pub fn get_animation_state(&self, animation_name: &str) -> Option<&AnimationState> {
+        self.active_animations.iter().find(|a| a.animation_name == animation_name)
+    }
+
+    pub fn apply_timing_function(progress: f32, timing_fn: TimingFunction) -> f32 {
+        match timing_fn {
+            TimingFunction::Linear => progress,
+            TimingFunction::Ease => {
+                let t = progress;
+                t * t * (3.0 - 2.0 * t)
+            }
+            TimingFunction::EaseIn => progress * progress,
+            TimingFunction::EaseOut => {
+                let t = 1.0 - progress;
+                1.0 - t * t
+            }
+            TimingFunction::EaseInOut => {
+                let t = progress * 2.0;
+                if t < 1.0 {
+                    0.5 * t * t
+                } else {
+                    let m = t - 1.0;
+                    -0.5 * (m * m - 2.0)
+                }
+            }
+            TimingFunction::StepStart => {
+                if progress < 1.0 { 0.0 } else { 1.0 }
+            }
+            TimingFunction::StepEnd => {
+                if progress < 1.0 { 1.0 } else { 0.0 }
+            }
+        }
+    }
+
+    pub fn smooth_scroll_to(&self, target_x: f32, target_y: f32, duration_ms: f32) -> Vec<(f32, f32)> {
+        let mut positions = Vec::new();
+        let steps = (duration_ms / 16.0).ceil() as usize;
+        
+        for step in 0..=steps {
+            let progress = step as f32 / (steps as f32).clamp(1.0, f32::MAX);
+            let eased_progress = Self::apply_timing_function(progress, TimingFunction::EaseInOut);
+            
+            let current_x = target_x * eased_progress;
+            let current_y = target_y * eased_progress;
+            
+            positions.push((current_x, current_y));
+        }
+
+        positions
+    }
+
+    pub fn scroll_into_view(&self, element_bounds: (f32, f32, f32, f32), container_bounds: (f32, f32, f32, f32)) -> Option<(f32, f32)> {
+        let (elem_x, elem_y, elem_width, elem_height) = element_bounds;
+        let (cont_x, cont_y, cont_width, cont_height) = container_bounds;
+
+        let mut scroll_x = 0.0f32;
+        let mut scroll_y = 0.0f32;
+
+        if elem_x < cont_x {
+            scroll_x = elem_x - cont_x;
+        } else if elem_x + elem_width > cont_x + cont_width {
+            scroll_x = elem_x + elem_width - (cont_x + cont_width);
+        }
+
+        if elem_y < cont_y {
+            scroll_y = elem_y - cont_y;
+        } else if elem_y + elem_height > cont_y + cont_height {
+            scroll_y = elem_y + elem_height - (cont_y + cont_height);
+        }
+
+        if scroll_x.abs() > 0.001 || scroll_y.abs() > 0.001 {
+            Some((scroll_x, scroll_y))
+        } else {
+            None
+        }
+    }
+
+    pub fn snap_to_position(&self, position: f32, container_size: f32, item_size: f32, align: ScrollSnapAlign) -> f32 {
+        match align {
+            ScrollSnapAlign::Start => {
+                (position / item_size).floor() * item_size
+            }
+            ScrollSnapAlign::End => {
+                ((position + container_size) / item_size).floor() * item_size - container_size + item_size
+            }
+            ScrollSnapAlign::Center => {
+                let center_pos = position + container_size / 2.0;
+                let snapped_center = (center_pos / item_size).round() * item_size;
+                snapped_center - container_size / 2.0
+            }
+            ScrollSnapAlign::None => position
         }
     }
 
@@ -1813,6 +2501,28 @@ impl LayoutEngine {
                 "only light" => dimensions.color_scheme = ColorScheme::OnlyLight,
                 "only dark" => dimensions.color_scheme = ColorScheme::OnlyDark,
                 _ => {}
+            }
+        }
+
+        if let Some(content) = style.get("content") {
+            let content_str = content.trim();
+            if content_str != "none" && !content_str.is_empty() {
+                dimensions.pseudo_before = Some(PseudoElementData {
+                    element_type: PseudoElement::Before,
+                    content: Self::parse_content_value(content_str),
+                    style: ComputedStyle::new(),
+                });
+            }
+        }
+
+        if let Some(after_content) = style.get("::after-content").or_else(|| style.get("after-content")) {
+            let content_str = after_content.trim();
+            if content_str != "none" && !content_str.is_empty() {
+                dimensions.pseudo_after = Some(PseudoElementData {
+                    element_type: PseudoElement::After,
+                    content: Self::parse_content_value(content_str),
+                    style: ComputedStyle::new(),
+                });
             }
         }
 
@@ -3412,6 +4122,50 @@ impl LayoutEngine {
             Some(values.into_iter().fold(f32::INFINITY, f32::min))
         } else {
             Some(values.into_iter().fold(f32::NEG_INFINITY, f32::max))
+        }
+    }
+
+    fn parse_content_value(value: &str) -> String {
+        let value = value.trim();
+
+        if value.starts_with('"') && value.ends_with('"') {
+            return value[1..value.len()-1].to_string();
+        }
+
+        if value.starts_with('\'') && value.ends_with('\'') {
+            return value[1..value.len()-1].to_string();
+        }
+
+        if value == "normal" || value == "none" {
+            return String::new();
+        }
+
+        if value.contains("attr(") {
+            if let Some(start) = value.find("attr(") {
+                if let Some(end) = value.find(')') {
+                    return format!("[{}]", &value[start + 5..end]);
+                }
+            }
+        }
+
+        if value.contains("counter(") || value.contains("counters(") {
+            return "[counter]".to_string();
+        }
+
+        if value.contains("url(") {
+            if let Some(start) = value.find("url(") {
+                if let Some(end) = value.find(')') {
+                    return format!("🖼️ {}", &value[start + 4..end]);
+                }
+            }
+        }
+
+        match value {
+            "open-quote" => "\"".to_string(),
+            "close-quote" => "\"".to_string(),
+            "no-open-quote" => String::new(),
+            "no-close-quote" => String::new(),
+            _ => value.to_string()
         }
     }
 

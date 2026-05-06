@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSS Variables Test</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #e74c3c;
+            --font-size-base: 16px;
+            --spacing-unit: 8px;
+            --border-radius: 5px;
+            --box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: calc(var(--spacing-unit) * 3);
+        }
+
+        .card {
+            background: var(--primary-color);
+            color: white;
+            padding: var(--spacing-unit) * 4;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            margin-bottom: calc(var(--spacing-unit) * 2);
+            font-size: var(--font-size-base);
+        }
+
+        .secondary-card {
+            background: var(--secondary-color);
+        }
+
+        .nested-vars {
+            --local-color: #27ae60;
+            background: var(--local-color);
+            color: white;
+            padding: var(--spacing-unit) * 2;
+            margin-top: var(--spacing-unit) * 1.5;
+        }
+
+        .fallback-test {
+            color: var(--non-existent-var, #95a5a6);
+            padding: var(--spacing-unit);
+        }
+
+        .theme-light {
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            background: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+            border: 1px solid #ddd;
+        }
+
+        .theme-dark {
+            --bg-color: #2c3e50;
+            --text-color: #ecf0f1;
+            background: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+            border: 1px solid #34495e;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>CSS Custom Properties (Variables) Test</h2>
+
+        <div class="card">
+            <h3>Primary Card</h3>
+            <p>This card uses CSS variables for styling.</p>
+            <p>Background: var(--primary-color)</p>
+            <p>Font size: var(--font-size-base)</p>
+        </div>
+
+        <div class="card secondary-card">
+            <h3>Secondary Card</h3>
+            <p>This uses a different variable for the background.</p>
+            <p>Background: var(--secondary-color)</p>
+        </div>
+
+        <div class="card nested-vars">
+            <h3>Nested/Local Variables</h3>
+            <p>This element defines and uses its own local variable.</p>
+            <p>--local-color is defined locally</p>
+        </div>
+
+        <div class="card fallback-test">
+            <h3>Fallback Values</h3>
+            <p>This tests fallback values when variable doesn't exist.</p>
+            <p>Uses: var(--non-existent-var, fallback-value)</p>
+        </div>
+
+        <div class="theme-light">
+            <h3>Light Theme (CSS Variables)</h3>
+            <p>Background: var(--bg-color) = white</p>
+            <p>Text: var(--text-color) = dark gray</p>
+        </div>
+
+        <div class="theme-dark">
+            <h3>Dark Theme (CSS Variables)</h3>
+            <p>Background: var(--bg-color) = dark blue</p>
+            <p>Text: var(--text-color) = light gray</p>
+        </div>
+
+        <table style="width: 100%; margin-top: 20px; border-collapse: collapse;">
+            <tr style="background: var(--primary-color); color: white;">
+                <th style="padding: 10px; text-align: left;">Variable Name</th>
+                <th style="padding: 10px; text-align: left;">Value</th>
+                <th style="padding: 10px; text-align: left;">Usage</th>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;"><code>--primary-color</code></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;"><span style="color: #3498db; font-weight: bold;">#3498db</span></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Primary brand colors</td>
+            </tr>
+            <tr style="background: #f8f9fa;">
+                <td style="padding: 10px; border-bottom: 1px solid #eee;"><code>--secondary-color</code></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;"><span style="color: #e74c3c; font-weight: bold;">#e74c3c</span></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Secondary/accent colors</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;"><code>--font-size-base</code></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">16px</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Base font size</td>
+            </tr>
+            <tr style="background: #f8f9fa;">
+                <td style="padding: 10px; border-bottom: 1px solid #eee;"><code>--spacing-unit</code></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">8px</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Spacing scale (with calc())</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;"><code>--border-radius</code></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">5px</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Border radius value</td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>
