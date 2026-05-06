@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typography Advanced Features</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            line-height: 1.6;
+        }
+
+        .word-break-test {
+            width: 200px;
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+
+        .break-all {
+            word-break: break-all;
+        }
+
+        .keep-all {
+            word-break: keep-all;
+        }
+
+        .direction-ltr {
+            direction: ltr;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .direction-rtl {
+            direction: rtl;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .text-indent-test {
+            text-indent: 30px;
+            margin-bottom: 15px;
+        }
+
+        .text-indent-hanging {
+            text-indent: 30px hanging;
+            margin-bottom: 15px;
+        }
+
+        .text-align-last {
+            text-align: justify;
+            text-align-last: center;
+        }
+
+        .font-variant-caps {
+            font-variant-caps: small-caps;
+            font-size: 18px;
+        }
+
+        .hyphens-auto {
+            hyphens: auto;
+            width: 150px;
+            border: 1px solid #eee;
+        }
+
+        .unicode-bidi-embed {
+            unicode-bidi: embed;
+        }
+
+        .unicode-bidi-isolate {
+            unicode-bidi: isolate;
+        }
+    </style>
+</head>
+<body>
+    <h2>Typography Advanced Features Test</h2>
+
+    <div class="word-break-test">
+        <h3>Word Break</h3>
+        <p class="break-all">ThisIsAVeryLongWordThatShouldBreakAnywhereBecauseOfBreakAllProperty</p>
+        <p class="keep-all">这是一个很长的中文句子不应该断词</p>
+    </div>
+
+    <div class="direction-ltr">
+        <h3>Direction LTR (Left to Right)</h3>
+        <p>This is left-to-right text direction.</p>
+    </div>
+
+    <div class="direction-rtl">
+        <h3>Direction RTL (Right to Left)</h3>
+        <p>This is right-to-left text direction.</p>
+    </div>
+
+    <div class="text-indent-test">
+        <h3>Text Indent (Normal)</h3>
+        <p>This paragraph has a 30px text indent applied to the first line.</p>
+        <p>This is the second paragraph which also has the same indent.</p>
+    </div>
+
+    <div class="font-variant-caps">
+        <h3>Font Variant Caps (Small Caps)</h3>
+        <p>This Text Should Be Displayed in Small Capitals</p>
+    </div>
+
+    <div class="hyphens-auto">
+        <h3>Hyphens Auto</h3>
+        <p>This is a long paragraph that should have automatic hyphenation enabled for better text wrapping and readability on smaller screens.</p>
+    </div>
+
+    <div class="unicode-bidi-embed">
+        <h3>Unicode BIDI Embed</h3>
+        <p>Embedded text with unicode-bidi property</p>
+    </div>
+
+    <div class="unicode-bidi-isolate">
+        <h3>Unicode BIDI Isolate</h3>
+        <p>Isolated text with unicode-bidi property</p>
+    </div>
+</body>
+</html>

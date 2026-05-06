@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Selectors Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        /* Child combinator > */
+        .parent > .direct-child {
+            color: red;
+            font-weight: bold;
+            border: 2px solid red;
+            padding: 5px;
+            margin: 5px 0;
+        }
+
+        /* Adjacent sibling + */
+        h2 + p {
+            color: blue;
+            background-color: #e6f3ff;
+            padding: 10px;
+        }
+
+        /* General sibling ~ */
+        h3 ~ p {
+            font-style: italic;
+            color: green;
+        }
+
+        /* Attribute selectors */
+        [data-custom] {
+            border: 2px dashed orange;
+            padding: 8px;
+            margin: 5px 0;
+        }
+
+        [data-value="test"] {
+            background-color: #fff3cd;
+        }
+
+        [class~="highlight"] {
+            text-decoration: underline;
+        }
+
+        [title^="Info"] {
+            font-weight: bold;
+        }
+
+        [href$=".pdf"] {
+            color: red;
+        }
+
+        [id*="special"] {
+            border: 3px solid purple;
+        }
+
+        /* :not() selector */
+        :not(.excluded) {
+            opacity: 0.9;
+        }
+
+        /* Combined selectors */
+        div.container > p.highlight[data-type="important"] {
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4);
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h2>Advanced Selectors Test</h2>
+
+    <section class="parent">
+        <h3>Child Combinator (>)</h3>
+        <div class="direct-child">Direct child - should be red and bold</div>
+        <div>
+            <div class="direct-child">Nested child - should NOT be styled (not direct child)</div>
+        </div>
+    </section>
+
+    <hr>
+
+    <h2>Adjacent Sibling (+) Test</h2>
+    <p>This paragraph is immediately after h2 - should be blue with light blue background</p>
+    <p>This paragraph is not immediately after h2 - should not have the style</p>
+
+    <hr>
+
+    <h3>General Sibling (~) Test</h3>
+    <p>First paragraph after h3 - should be italic and green</p>
+    <p>Second paragraph after h3 - should also be italic and green</p>
+    <div>Non-paragraph element in between</div>
+    <p>Third paragraph after h3 - should still be italic and green</p>
+
+    <hr>
+
+    <h3>Attribute Selectors</h3>
+
+    <div data-custom>Element with [data-custom] attribute - should have orange dashed border</div>
+    <div data-value="test">Element with [data-value="test"] - should have yellow background</div>
+    <p class="text highlight">Element with [class~="highlight"] - should be underlined</p>
+    <span title="Info about something">Element with [title^="Info"] - should be bold</span>
+    <br><br>
+    <a href="document.pdf" href$=".pdf">Link to PDF (ends with .pdf) - should be red</a>
+    <br><br>
+    <div id="special-element">Element with [id*="special"] - should have purple border</div>
+
+    <hr>
+
+    <h3>:not() Selector</h3>
+    <p class="normal">This paragraph does not have 'excluded' class - should have opacity 0.9</p>
+    <p class="excluded">This paragraph has 'excluded' class - should NOT have the style</p>
+    <div class="excluded">This div has 'excluded' class - should NOT have the style</div>
+
+    <hr>
+
+    <h3>Combined Advanced Selectors</h3>
+    <div class="container">
+        <p class="highlight" data-type="important">This matches all: child of container, has highlight class, has data-type=important - should have gradient background</p>
+        <p class="highlight" data-type="normal">Missing data-type=important - should not have gradient</p>
+        <div class="highlight" data-type="important">Not a p element - should not match</p>
+    </div>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visual Effects Advanced Features</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .scroll-behavior-smooth {
+            scroll-behavior: smooth;
+            height: 200px;
+            overflow-y: scroll;
+            border: 2px solid #333;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+
+        .overscroll-contain {
+            overscroll-behavior: contain;
+            height: 150px;
+            overflow: auto;
+            border: 1px solid #666;
+            margin-bottom: 15px;
+        }
+
+        .background-blend-multiply {
+            width: 200px;
+            height: 150px;
+            background: linear-gradient(45deg, red, blue), url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"><rect fill="yellow" width="100%" height="100%"/></svg>');
+            background-blend-mode: multiply;
+            border: 1px solid #999;
+            margin-bottom: 15px;
+        }
+
+        .background-blend-screen {
+            width: 200px;
+            height: 150px;
+            background: linear-gradient(45deg, green, orange), url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"><rect fill="cyan" width="100%" height="100%"/></svg>');
+            background-blend-mode: screen;
+            border: 1px solid #999;
+            margin-bottom: 15px;
+        }
+
+        .mix-blend-overlay {
+            mix-blend-mode: overlay;
+            width: 180px;
+            height: 120px;
+            background: rgba(255, 0, 0, 0.7);
+            display: inline-block;
+            margin-right: 10px;
+        }
+
+        .filter-blur {
+            filter: blur(3px);
+            width: 200px;
+            height: 100px;
+            background: linear-gradient(to right, #ff0000, #00ff00);
+            margin-bottom: 15px;
+        }
+
+        .filter-brightness {
+            filter: brightness(1.5);
+            width: 200px;
+            height: 100px;
+            background: linear-gradient(to right, #0000ff, #ffff00);
+            margin-bottom: 15px;
+        }
+
+        .backdrop-filter-blur {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.3);
+            width: 200px;
+            height: 120px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            margin-bottom: 15px;
+        }
+
+        .scroll-snap-container {
+            scroll-snap-type: x mandatory;
+            display: flex;
+            overflow-x: auto;
+            gap: 10px;
+            height: 150px;
+            border: 2px solid #333;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+
+        .scroll-snap-item {
+            scroll-snap-align: center;
+            min-width: 200px;
+            height: 100%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .item-1 { background: #ff6b6b; }
+        .item-2 { background: #4ecdc4; }
+        .item-3 { background: #45b7d1; }
+        .item-4 { background: #96ceb4; }
+    </style>
+</head>
+<body>
+    <h2>Visual Effects Advanced Features Test</h2>
+
+    <div class="scroll-behavior-smooth">
+        <h3>Scroll Behavior Smooth</h3>
+        <p>This container has smooth scrolling behavior enabled.</p>
+        <p>Scroll down to see the effect...</p>
+        <div style="height: 400px; background: linear-gradient(to bottom, #fff, #eee);">
+            <p style="padding: 20px;">Content for scrolling test</p>
+            <p style="padding: 20px;">More content here</p>
+            <p style="padding: 20px;">Even more content</p>
+        </div>
+    </div>
+
+    <div class="overscroll-contain">
+        <h3>Overscroll Behavior Contain</h3>
+        <p>This container contains overscroll behavior.</p>
+        <div style="height: 300px; background: #f0f0f0;">
+            <p>Inner content that can be scrolled</p>
+        </div>
+    </div>
+
+    <div class="background-blend-multiply"></div>
+    <p><strong>Background Blend Mode: Multiply</strong></p>
+
+    <div class="background-blend-screen"></div>
+    <p><strong>Background Blend Mode: Screen</strong></p>
+
+    <div style="position: relative; width: 300px; height: 140px; background: linear-gradient(45deg, purple, pink); margin-bottom: 15px;">
+        <div class="mix-blend-overlay"></div>
+    </div>
+    <p><strong>Mix Blend Mode: Overlay</strong></p>
+
+    <div class="filter-blur"></div>
+    <p><strong>Filter: Blur(3px)</strong></p>
+
+    <div class="filter-brightness"></div>
+    <p><strong>Filter: Brightness(1.5)</strong></p>
+
+    <div class="backdrop-filter-blur">
+        <h3>Backdrop Filter Blur</h3>
+        <p>This element has a blurred backdrop filter applied.</p>
+    </div>
+
+    <div class="scroll-snap-container">
+        <div class="scroll-snap-item item-1">1</div>
+        <div class="scroll-snap-item item-2">2</div>
+        <div class="scroll-snap-item item-3">3</div>
+        <div class="scroll-snap-item item-4">4</div>
+    </div>
+    <p><strong>Scroll Snap Container with Snap Align Center</strong></p>
+</body>
+</html>

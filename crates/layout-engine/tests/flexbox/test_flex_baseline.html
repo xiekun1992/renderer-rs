@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Flexbox Baseline Alignment Test</title>
+    <style>
+        .container {
+            display: flex;
+            align-items: baseline;
+            gap: 20px;
+            width: 800px;
+            margin: 20px;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        
+        .item-small {
+            font-size: 14px;
+            background-color: #ff6b6b;
+            padding: 10px;
+        }
+        
+        .item-medium {
+            font-size: 24px;
+            background-color: #4ecdc4;
+            padding: 15px;
+        }
+        
+        .item-large {
+            font-size: 36px;
+            baseline-color: #45b7d1;
+            padding: 20px;
+        }
+        
+        .item-tall {
+            font-size: 16px;
+            padding: 30px;
+            background-color: #96ceb4;
+        }
+        
+        .item-descender {
+            font-size: 28px;
+            background-color: #ffeaa7;
+            padding: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="item-small">Small text</div>
+        <div class="item-medium">Medium text</div>
+        <div class="item-large">Large text</div>
+        <div class="item-tall">Tall padding</div>
+        <div class="item-descender">Text with descenders: gjpqy</div>
+    </div>
+</body>
+</html>

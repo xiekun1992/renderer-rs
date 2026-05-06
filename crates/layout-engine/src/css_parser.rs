@@ -171,6 +171,79 @@ impl CssStylesheet {
             return true;
         }
 
+        if selector.contains('>') {
+            let parts: Vec<&str> = selector.split('>').collect();
+            if parts.len() >= 2 {
+                let parent_selector = parts[0].trim();
+                let child_selector = parts[1].trim();
+
+                if !self.simple_selector_matches(child_selector, element) {
+                    return false;
+                }
+
+                if let Some(parent) = &element.parent {
+                    return self.simple_selector_matches(parent_selector, parent);
+                }
+                return false;
+            }
+        }
+
+        if selector.contains('+') {
+            let parts: Vec<&str> = selector.split('+').collect();
+            if parts.len() >= 2 {
+                let sibling_selector = parts[0].trim();
+                let target_selector = parts[1].trim();
+
+                if !self.simple_selector_matches(target_selector, element) {
+                    return false;
+                }
+
+                if let Some(prev_sibling) = &element.previous_sibling_element {
+                    return self.simple_selector_matches(sibling_selector, prev_sibling);
+                }
+                return false;
+            }
+        }
+
+        if selector.contains('~') {
+            let parts: Vec<&str> = selector.split('~').collect();
+            if parts.len() >= 2 {
+                let sibling_selector = parts[0].trim();
+                let target_selector = parts[1].trim();
+
+                if !self.simple_selector_matches(target_selector, element) {
+                    return false;
+                }
+
+                for sibling in &element.previous_siblings {
+                    if self.simple_selector_matches(sibling_selector, sibling) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
+
+        if selector.contains('[') && selector.contains(']') {
+            if let Some(attr_start) = selector.find('[') {
+                if let Some(attr_end) = selector.find(']') {
+                    let base_selector = selector[..attr_start].trim();
+                    let attr_selector = &selector[attr_start + 1..attr_end];
+
+                    if !base_selector.is_empty() && !self.simple_selector_matches(base_selector, element) {
+                        return false;
+                    }
+
+                    return self.attribute_selector_matches(attr_selector, element);
+                }
+            }
+        }
+
+        if selector.starts_with(":not(") && selector.ends_with(')') {
+            let inner_selector = &selector[5..selector.len() - 1];
+            return !self.selector_matches(inner_selector, element);
+        }
+
         if selector.contains(' ') {
             let parts: Vec<&str> = selector.split_whitespace().collect();
             if parts.len() >= 2 {
@@ -222,6 +295,56 @@ impl CssStylesheet {
                 return element.tag_name.to_lowercase() == tag.to_lowercase()
                     && element.id().map(|e| e == id).unwrap_or(false);
             }
+        }
+
+        false
+    }
+
+    fn attribute_selector_matches(&self, attr_selector: &str, element: &crate::dom::ElementData) -> bool {
+        let attr_selector = attr_selector.trim();
+
+        if attr_selector.contains('=') {
+            if let Some(eq_pos) = attr_selector.find('=') {
+                let attr_name = attr_selector[..eq_pos].trim();
+                let mut attr_value = attr_selector[eq_pos + 1..].trim();
+
+                let _exact_match = !attr_value.starts_with('~')
+                    && !attr_value.starts_with('^')
+                    && !attr_value.starts_with('$')
+                    && !attr_value.starts_with('*');
+
+                if attr_value.starts_with('~') || attr_value.starts_with('^')
+                    || attr_value.starts_with('$') || attr_value.starts_with('*') {
+                    let operator = &attr_value[..1];
+                    attr_value = &attr_value[1..];
+
+                    if let Some(value) = element.attributes.get(attr_name) {
+                        match operator {
+                            "~" => {
+                                return value.split_whitespace().any(|v| v == attr_value);
+                            }
+                            "^" => {
+                                return value.starts_with(attr_value);
+                            }
+                            "$" => {
+                                return value.ends_with(attr_value);
+                            }
+                            "*" => {
+                                return value.contains(attr_value);
+                            }
+                            _ => {}
+                        }
+                    }
+                } else {
+                    if let Some(value) = element.attributes.get(attr_name) {
+                        return value == attr_value;
+                    }
+                }
+
+                return false;
+            }
+        } else {
+            return element.attributes.contains_key(attr_selector);
         }
 
         false

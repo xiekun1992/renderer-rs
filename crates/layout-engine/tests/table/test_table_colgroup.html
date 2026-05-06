@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Table Colgroup and Empty Cells Test</title>
+    <style>
+        .table-container {
+            margin: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            empty-cells: show;
+        }
+        
+        colgroup {
+            background-color: #f8f9fa;
+        }
+        
+        col.first {
+            width: 150px;
+            background-color: #ffeaa7;
+        }
+        
+        col.second {
+            width: 200px;
+            background-color: #dfe6e9;
+        }
+        
+        col.third {
+            width: auto;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        
+        th {
+            background-color: #4ecdc4;
+            font-weight: bold;
+        }
+        
+        .empty-cell {
+            empty-cells: hide;
+        }
+        
+        .filled-cell {
+            background-color: #ff6b6b;
+        }
+    </style>
+</head>
+<body>
+    <div class="table-container">
+        <table>
+            <colgroup>
+                <col class="first" span="1">
+                <col class="second" span="2">
+                <col class="third">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>Header 1 (150px)</th>
+                    <th>Header 2 (200px)</th>
+                    <th>Header 3 (200px)</th>
+                    <th>Header 4 (auto)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Row 1 Cell 1</td>
+                    <td>Row 1 Cell 2 with colspan</td>
+                    <td colspan="2">Spanning 2 columns</td>
+                </tr>
+                <tr>
+                    <td>Row 2 Cell 1</td>
+                    <td></td>
+                    <td>Row 2 Cell 3</td>
+                    <td>Row 2 Cell 4</td>
+                </tr>
+                <tr class="empty-cell">
+                    <td>Row 3 Cell 1</td>
+                    <td></td>
+                    <td></td>
+                    <td>Row 3 Cell 4</td>
+                </tr>
+                <tr>
+                    <td class="filled-cell">Filled</td>
+                    <td class="filled-cell">Filled</td>
+                    <td class="filled-cell">Filled</td>
+                    <td class="filled-cell">Filled</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

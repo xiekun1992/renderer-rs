@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Multi-Column Advanced Test</title>
+    <style>
+        .container {
+            margin: 20px;
+        }
+        
+        .columns-shorthand {
+            columns: 3 250px;
+            column-gap: 30px;
+            column-rule: 2px solid #ff6b6b;
+            column-fill: balance;
+        }
+        
+        .columns-count {
+            column-count: 2;
+            column-gap: 40px;
+            column-rule: 1px dashed #4ecdc4;
+        }
+        
+        .columns-width {
+            column-width: 200px;
+            column-gap: 25px;
+            column-rule: 3px dotted #45b7d1;
+        }
+        
+        .break-avoid {
+            columns: 3 200px;
+            column-gap: 20px;
+        }
+        
+        .no-break {
+            break-inside: avoid;
+            background-color: #ffeaa7;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        
+        .column-span-item {
+            column-span: all;
+            background-color: #96ceb4;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .content-box {
+            background-color: #f8f9fa;
+            padding: 15px;
+            margin: 5px 0;
+            border-left: 3px solid #4ecdc4;
+        }
+        
+        h2 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Columns Shorthand (3 columns, 250px each)</h2>
+        <div class="columns-shorthand">
+            <div class="content-box">Content block 1 with shorthand columns property</div>
+            <div class="content-box">Content block 2 demonstrating column-rule</div>
+            <div class="content-box">Content block 3 with balanced fill</div>
+            <div class="content-box">Content block 4</div>
+            <div class="content-box">Content block 5</div>
+            <div class="content-box">Content block 6</div>
+        </div>
+
+        <h2>Column Count (2 columns)</h2>
+        <div class="columns-count">
+            <div class="content-box">Item 1 in 2-column layout</div>
+            <div class="content-box">Item 2 with dashed rule</div>
+            <div class="content-box">Item 3</div>
+            <div class="content-box">Item 4</div>
+        </div>
+
+        <h2>Column Width (auto columns based on width)</h2>
+        <div class="columns-width">
+            <div class="content-box">Auto-width column item 1</div>
+            <div class="content-box">Auto-width column item 2</div>
+            <div class="content-box">Auto-width column item 3</div>
+            <div class="content-box">Auto-width column item 4</div>
+            <div class="content-box">Auto-width column item 5</div>
+        </div>
+
+        <h2>Break Inside Avoid + Column Span All</h2>
+        <div class="break-avoid">
+            <div class="column-span-item">Spanning All Columns Header</div>
+            <div class="content-box">Normal content before no-break item</div>
+            <div class="no-break">This should not break across columns (break-inside: avoid)</div>
+            <div class="content-box">Normal content after no-break item</div>
+            <div class="column-span-item">Another Spanning Element</div>
+            <div class="content-box">Final content block</div>
+        </div>
+    </div>
+</body>
+</html>

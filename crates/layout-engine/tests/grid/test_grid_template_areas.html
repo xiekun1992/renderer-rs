@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Grid Template Areas Test</title>
+    <style>
+        .container {
+            display: grid;
+            grid-template-areas:
+                "header header header"
+                "sidebar main main"
+                "footer footer footer";
+            grid-template-columns: 200px 1fr 1fr;
+            grid-template-rows: auto 200px auto;
+            gap: 10px;
+            width: 800px;
+            margin: 20px;
+        }
+        
+        .header {
+            grid-area: header;
+            background-color: #ff6b6b;
+            padding: 15px;
+        }
+        
+        .sidebar {
+            grid-area: sidebar;
+            background-color: #4ecdc4;
+            padding: 15px;
+        }
+        
+        .main {
+            grid-area: main;
+            background-color: #45b7d1;
+            padding: 15px;
+        }
+        
+        .footer {
+            grid-area: footer;
+            background-color: #96ceb4;
+            padding: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">Header Area</div>
+        <div class="sidebar">Sidebar</div>
+        <div class="main">Main Content Area with longer text</div>
+        <div class="footer">Footer Area</div>
+    </div>
+</body>
+</html>

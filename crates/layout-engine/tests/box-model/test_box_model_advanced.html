@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Box Model Advanced Features Test</title>
+    <style>
+        .container {
+            margin: 20px;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #4ecdc4;
+            padding-bottom: 5px;
+        }
+
+        /* box-decoration-break test */
+        .decoration-slice {
+            box-decoration-break: slice;
+            background: linear-gradient(to right, #ff6b6b, #4ecdc4);
+            padding: 10px;
+            border: 2px solid #333;
+            border-radius: 5px;
+            font-size: 18px;
+            line-height: 1.6;
+        }
+
+        .decoration-clone {
+            box-decoration-break: clone;
+            background: linear-gradient(to right, #45b7d1, #96ceb4);
+            padding: 10px;
+            border: 2px solid #333;
+            border-radius: 5px;
+            font-size: 18px;
+            line-height: 1.6;
+        }
+
+        /* contain-intrinsic-size test */
+        .contained-size {
+            contain-intrinsic-size: 300px 200px;
+            content-visibility: hidden;
+            background-color: #ffeaa7;
+            border: 2px dashed #e17055;
+            padding: 0;
+        }
+
+        .contained-visible {
+            contain-intrinsic-size: 250px 150px;
+            content-visibility: visible;
+            background-color: #dfe6e9;
+            border: 2px solid #0984e3;
+            padding: 20px;
+        }
+
+        /* content-visibility test */
+        .visibility-hidden {
+            content-visibility: hidden;
+            background-color: #fab1a0;
+            padding: 30px;
+            margin: 10px 0;
+        }
+
+        .visibility-visible {
+            content-visibility: visible;
+            background-color: #81ecec;
+            padding: 30px;
+            margin: 10px 0;
+        }
+
+        .visibility-auto {
+            content-visibility: auto;
+            background-color: #a29bfe;
+            padding: 30px;
+            margin: 10px 0;
+        }
+
+        /* inset shorthand test */
+        .inset-test-container {
+            position: relative;
+            width: 400px;
+            height: 300px;
+            background-color: #dfe6e9;
+            border: 2px solid #333;
+            margin: 20px 0;
+        }
+
+        .inset-all {
+            position: absolute;
+            inset: 20px;
+            background-color: #ff6b6b;
+            padding: 15px;
+        }
+
+        .inset-two-values {
+            position: absolute;
+            inset: 40px 60px;
+            background-color: #4ecdc4;
+            padding: 15px;
+        }
+
+        .inset-four-values {
+            position: absolute;
+            inset: 10px 20px 30px 40px;
+            background-color: #45b7d1;
+            padding: 15px;
+        }
+
+        .test-box {
+            display: inline-block;
+            vertical-align: top;
+            margin: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Box Decoration Break Test</h2>
+        <div class="test-box">
+            <p><strong>Slice Mode (default):</strong></p>
+            <div class="decoration-slice">
+                This is a long text that demonstrates the box-decoration-break property with slice mode. The decoration will be sliced at fragment boundaries.
+            </div>
+        </div>
+
+        <div class="test-box">
+            <p><strong>Clone Mode:</strong></p>
+            <div class="decoration-clone">
+                This is a long text that demonstrates the box-decoration-break property with clone mode. Each fragment gets its own complete decoration.
+            </div>
+        </div>
+
+        <h2>Contain Intrinsic Size + Content Visibility</h2>
+        <div class="test-box">
+            <p><strong>Hidden with Intrinsic Size (300x200):</strong></p>
+            <div class="contained-size">This content is hidden but reserves space</div>
+        </div>
+
+        <div class="test-box">
+            <p><strong>Visible with Intrinsic Size (250x150):</strong></p>
+            <div class="contained-visible">This content is visible and sized</div>
+        </div>
+
+        <h2>Content Visibility Modes</h2>
+        <div class="visibility-hidden"><strong>Hidden:</strong> Content not rendered but space reserved</div>
+        <div class="visibility-visible"><strong>Visible:</strong> Content fully rendered and visible</div>
+        <div class="visibility-auto"><strong>Auto:</strong> Browser decides visibility based on viewport</div>
+
+        <h2>Inset Shorthand Property Tests</h2>
+        <div class="inset-test-container">
+            <div class="inset-all"><strong>All sides 20px:</strong> inset: 20px</div>
+            <div class="inset-two-values"><strong>Vertical 40px, Horizontal 60px:</strong> inset: 40px 60px</div>
+            <div class="inset-four-values"><strong>Top 10px, Right 20px, Bottom 30px, Left 40px:</strong> inset: 10px 20px 30px 40px</div>
+        </div>
+    </div>
+</body>
+</html>

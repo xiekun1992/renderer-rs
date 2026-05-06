@@ -1,6 +1,7 @@
 use crate::css_parser::{ComputedStyle, CssStylesheet};
 use crate::dom::{ElementData, Node, NodeType};
 use crate::text_metrics::{measure_text, measure_text_wrapped_with_tab_size};
+use crate::color::Color;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[derive(Default)]
@@ -24,6 +25,22 @@ pub enum Visibility {
     Visible,
     Hidden,
     Collapse,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum BorderStyle {
+    #[default]
+    None,
+    Solid,
+    Dashed,
+    Dotted,
+    Double,
+    Groove,
+    Ridge,
+    Inset,
+    Outset,
+    Hidden,
 }
 
 
@@ -80,6 +97,17 @@ pub enum ColumnFill {
     Auto,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum UserSelect {
+    #[default]
+    Auto,
+    Text,
+    None,
+    Contain,
+    All,
+}
+
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[derive(Default)]
@@ -87,6 +115,45 @@ pub enum ColumnSpan {
     #[default]
     None,
     All,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum BreakBehavior {
+    #[default]
+    Auto,
+    Avoid,
+    AvoidPage,
+    AvoidColumn,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum BoxDecorationBreak {
+    #[default]
+    Slice,
+    Clone,
+}
+
+#[derive(Debug, Clone)]
+pub struct ContainIntrinsicSize {
+    pub width: Option<f32>,
+    pub height: Option<f32>,
+}
+
+impl Default for ContainIntrinsicSize {
+    fn default() -> Self {
+        Self { width: None, height: None }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum ContentVisibility {
+    #[default]
+    Visible,
+    Hidden,
+    Auto,
 }
 
 
@@ -108,6 +175,107 @@ pub enum WritingMode {
     VerticalRl,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum WordBreakMode {
+    #[default]
+    Normal,
+    BreakAll,
+    BreakWord,
+    KeepAll,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum HyphensMode {
+    #[default]
+    None,
+    Manual,
+    Auto,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum TextIndentMode {
+    #[default]
+    Normal,
+    EachLine,
+    Hanging,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum TextAlignLast {
+    #[default]
+    Auto,
+    Left,
+    Right,
+    Center,
+    Justify,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum TextJustify {
+    #[default]
+    None,
+    Auto,
+    InterWord,
+    InterCharacter,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum UnicodeBidi {
+    #[default]
+    Normal,
+    Embed,
+    Isolate,
+    BidiOverride,
+    IsolateOverride,
+    Plaintext,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum FontVariantCaps {
+    #[default]
+    Normal,
+    SmallCaps,
+    AllSmallCaps,
+    PetiteCaps,
+    AllPetiteCaps,
+    Unicase,
+    TitlingCaps,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum FontKerning {
+    #[default]
+    Auto,
+    Normal,
+    None,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TextDecorationLine {
+    None,
+    Underline,
+    Overline,
+    LineThrough,
+    UnderlineOverline,
+    UnderlineLineThrough,
+    OverlineLineThrough,
+}
+
+impl Default for TextDecorationLine {
+    fn default() -> Self {
+        TextDecorationLine::None
+    }
+}
+
+
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[derive(Default)]
@@ -118,6 +286,177 @@ pub enum ObjectFit {
     Cover,
     None,
     ScaleDown,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum BlendMode {
+    #[default]
+    Normal,
+    Multiply,
+    Screen,
+    Overlay,
+    Darken,
+    Lighten,
+    ColorDodge,
+    ColorBurn,
+    HardLight,
+    SoftLight,
+    Difference,
+    Exclusion,
+}
+
+#[derive(Debug, Clone)]
+pub struct FilterValue {
+    pub filter_type: String,
+    pub value: f32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+#[derive(Default)]
+pub enum TransitionProperty {
+    #[default]
+    All,
+    None,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum TimingFunction {
+    #[default]
+    Linear,
+    Ease,
+    EaseIn,
+    EaseOut,
+    EaseInOut,
+    StepStart,
+    StepEnd,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum AnimationFillMode {
+    #[default]
+    None,
+    Forwards,
+    Backwards,
+    Both,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum AnimationDirection {
+    #[default]
+    Normal,
+    Reverse,
+    Alternate,
+    AlternateReverse,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum AnimationPlayState {
+    #[default]
+    Running,
+    Paused,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum ForcedColorAdjust {
+    #[default]
+    Auto,
+    None,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum ColorScheme {
+    #[default]
+    Normal,
+    Light,
+    Dark,
+    OnlyLight,
+    OnlyDark,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum ForcedColors {
+    #[default]
+    None,
+    Active,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct AccessibilityFeatures {
+    pub role: Option<String>,
+    pub aria_label: Option<String>,
+    pub aria_describedby: Option<String>,
+    pub aria_hidden: bool,
+    pub tabindex: Option<i32>,
+    pub content_visibility: ContentVisibility,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum ScrollBehavior {
+    #[default]
+    Auto,
+    Smooth,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum OverscrollBehavior {
+    #[default]
+    Auto,
+    Contain,
+    None,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum ScrollSnapType {
+    #[default]
+    None,
+    X,
+    Y,
+    Block,
+    Inline,
+    Both,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum ScrollSnapAlign {
+    #[default]
+    None,
+    Start,
+    Center,
+    End,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum BackgroundBlendMode {
+    #[default]
+    Normal,
+    Multiply,
+    Screen,
+    Overlay,
+    Darken,
+    Lighten,
+    ColorDodge,
+    ColorBurn,
+    HardLight,
+    SoftLight,
+    Difference,
+    Exclusion,
+    Hue,
+    Saturation,
+    Color,
+    Luminosity,
 }
 
 
@@ -256,6 +595,8 @@ pub enum DisplayType {
     TableRowGroup,
     TableHeaderGroup,
     TableFooterGroup,
+    TableColumnGroup,
+    TableColumn,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -422,6 +763,10 @@ pub enum GridTrackSize {
     Auto,
     MinContent,
     MaxContent,
+    Subgrid {
+        parent_tracks: Vec<GridTrackSize>,
+        gap: f32,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -441,6 +786,26 @@ pub struct GridItem {
     pub row_end: usize,
     pub width: f32,
     pub height: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default)]
+pub enum GridAutoFlow {
+    #[default]
+    Row,
+    Column,
+    Dense,
+    RowDense,
+    ColumnDense,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct GridArea {
+    pub name: String,
+    pub column_start: usize,
+    pub column_end: usize,
+    pub row_start: usize,
+    pub row_end: usize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -540,7 +905,24 @@ pub struct Dimensions {
     pub contain: Contain,
     pub resize: Resize,
     pub isolation: Isolation,
+    pub break_before: BreakBehavior,
+    pub break_after: BreakBehavior,
+    pub break_inside: BreakBehavior,
+    pub box_decoration_break: BoxDecorationBreak,
+    pub contain_intrinsic_size: ContainIntrinsicSize,
+    pub content_visibility: ContentVisibility,
     pub line_height: Option<f32>,
+    pub word_break: WordBreakMode,
+    pub hyphens: HyphensMode,
+    pub text_indent_mode: TextIndentMode,
+    pub text_align_last: TextAlignLast,
+    pub text_justify: TextJustify,
+    pub unicode_bidi: UnicodeBidi,
+    pub font_variant_caps: FontVariantCaps,
+    pub font_kerning: FontKerning,
+    pub text_decoration_line: TextDecorationLine,
+    pub text_decoration_color: Color,
+    pub text_decoration_style: BorderStyle,
     pub vertical_align: VerticalAlign,
     pub text_indent: f32,
     pub border_radius: BorderRadius,
@@ -551,6 +933,29 @@ pub struct Dimensions {
     pub tab_size: f32,
     pub outline: Outline,
     pub user_select: UserSelect,
+    pub mix_blend_mode: BlendMode,
+    pub background_blend_mode: BackgroundBlendMode,
+    pub scroll_behavior: ScrollBehavior,
+    pub overscroll_behavior: OverscrollBehavior,
+    pub scroll_snap_type: ScrollSnapType,
+    pub scroll_snap_align: ScrollSnapAlign,
+    pub transition_property: TransitionProperty,
+    pub transition_duration: f32,
+    pub transition_delay: f32,
+    pub transition_timing_function: TimingFunction,
+    pub animation_name: String,
+    pub animation_duration: f32,
+    pub animation_delay: f32,
+    pub animation_iteration_count: f32,
+    pub animation_direction: AnimationDirection,
+    pub animation_fill_mode: AnimationFillMode,
+    pub animation_play_state: AnimationPlayState,
+    pub animation_timing_function: TimingFunction,
+    pub forced_color_adjust: ForcedColorAdjust,
+    pub color_scheme: ColorScheme,
+    pub forced_colors: ForcedColors,
+    pub filters: Vec<FilterValue>,
+    pub backdrop_filters: Vec<FilterValue>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -650,18 +1055,6 @@ pub enum OutlineStyle {
     Ridge,
     Inset,
     Outset,
-}
-
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-#[derive(Default)]
-pub enum UserSelect {
-    #[default]
-    Auto,
-    None,
-    Text,
-    All,
-    Contain,
 }
 
 
@@ -781,6 +1174,7 @@ impl LayoutEngine {
                 return body.clone();
             }
         }
+
         
         let body_box = Self::find_body_layout(&mut layout_root);
         if let Some(body) = body_box {
@@ -1170,7 +1564,8 @@ impl LayoutEngine {
                     DisplayType::Inline | DisplayType::InlineBlock => BoxType::InlineNode(element.clone()),
                     DisplayType::Table | DisplayType::TableRow | DisplayType::TableCell 
                     | DisplayType::TableRowGroup | DisplayType::TableHeaderGroup 
-                    | DisplayType::TableFooterGroup | DisplayType::TableCaption => {
+                    | DisplayType::TableFooterGroup | DisplayType::TableCaption
+                    | DisplayType::TableColumnGroup | DisplayType::TableColumn => {
                         BoxType::BlockNode(element.clone())
                     }
                     DisplayType::None => {
@@ -1313,6 +1708,8 @@ impl LayoutEngine {
                 "table-row-group" => DisplayType::TableRowGroup,
                 "table-header-group" => DisplayType::TableHeaderGroup,
                 "table-footer-group" => DisplayType::TableFooterGroup,
+                "table-column-group" => DisplayType::TableColumnGroup,
+                "table-column" => DisplayType::TableColumn,
                 _ => DisplayType::Block,
             },
             None => DisplayType::Block,
@@ -1399,6 +1796,26 @@ impl LayoutEngine {
             }
         }
 
+        if let Some(forced_color_adjust) = style.get("forced-color-adjust") {
+            match forced_color_adjust.trim() {
+                "auto" => dimensions.forced_color_adjust = ForcedColorAdjust::Auto,
+                "none" => dimensions.forced_color_adjust = ForcedColorAdjust::None,
+                _ => {}
+            }
+        }
+
+        if let Some(color_scheme) = style.get("color-scheme") {
+            match color_scheme.trim() {
+                "normal" => dimensions.color_scheme = ColorScheme::Normal,
+                "light" => dimensions.color_scheme = ColorScheme::Light,
+                "dark" => dimensions.color_scheme = ColorScheme::Dark,
+                "light dark" | "dark light" => dimensions.color_scheme = ColorScheme::Normal,
+                "only light" => dimensions.color_scheme = ColorScheme::OnlyLight,
+                "only dark" => dimensions.color_scheme = ColorScheme::OnlyDark,
+                _ => {}
+            }
+        }
+
         if let Some(opacity) = style.get("opacity") {
             if let Ok(value) = opacity.trim().parse::<f32>() {
                 dimensions.opacity = value.clamp(0.0, 1.0);
@@ -1446,6 +1863,17 @@ impl LayoutEngine {
             }
         }
 
+        if let Some(columns) = style.get("columns") {
+            let parts: Vec<&str> = columns.trim().split_whitespace().collect();
+            for part in &parts {
+                if let Ok(count) = part.parse::<usize>() {
+                    dimensions.column_count = Some(count);
+                } else if part.ends_with("px") || part.ends_with("em") || part.ends_with("rem") || *part == "auto" {
+                    dimensions.column_width = Some(self.parse_length(part));
+                }
+            }
+        }
+
         if let Some(column_count) = style.get("column-count") {
             if let Ok(count) = column_count.trim().parse::<usize>() {
                 dimensions.column_count = Some(count);
@@ -1476,6 +1904,118 @@ impl LayoutEngine {
             match column_span.trim() {
                 "none" => dimensions.column_span = ColumnSpan::None,
                 "all" => dimensions.column_span = ColumnSpan::All,
+                _ => {}
+            }
+        }
+
+        if let Some(column_rule) = style.get("column-rule") {
+            let parts: Vec<&str> = column_rule.trim().split_whitespace().collect();
+            for part in &parts {
+                match *part {
+                    "none" | "hidden" => dimensions.column_rule_width = 0.0,
+                    "solid" | "dashed" | "dotted" | "double" | "groove" | "ridge" | "inset" | "outset" => {}
+                    _ if part.ends_with("px") || part.ends_with("em") => {
+                        dimensions.column_rule_width = self.parse_length(part);
+                    }
+                    _ => {}
+                }
+            }
+        }
+
+        if let Some(break_before) = style.get("break-before") {
+            match break_before.trim() {
+                "auto" => dimensions.break_before = BreakBehavior::Auto,
+                "avoid" => dimensions.break_before = BreakBehavior::Avoid,
+                "avoid-column" => dimensions.break_before = BreakBehavior::AvoidColumn,
+                "avoid-page" => dimensions.break_before = BreakBehavior::AvoidPage,
+                _ => {}
+            }
+        }
+
+        if let Some(break_after) = style.get("break-after") {
+            match break_after.trim() {
+                "auto" => dimensions.break_after = BreakBehavior::Auto,
+                "avoid" => dimensions.break_after = BreakBehavior::Avoid,
+                "avoid-column" => dimensions.break_after = BreakBehavior::AvoidColumn,
+                "avoid-page" => dimensions.break_after = BreakBehavior::AvoidPage,
+                _ => {}
+            }
+        }
+
+        if let Some(break_inside) = style.get("break-inside") {
+            match break_inside.trim() {
+                "auto" => dimensions.break_inside = BreakBehavior::Auto,
+                "avoid" => dimensions.break_inside = BreakBehavior::Avoid,
+                "avoid-column" => dimensions.break_inside = BreakBehavior::AvoidColumn,
+                "avoid-page" => dimensions.break_inside = BreakBehavior::AvoidPage,
+                _ => {}
+            }
+        }
+
+        if let Some(box_decoration_break) = style.get("box-decoration-break") {
+            match box_decoration_break.trim() {
+                "slice" => dimensions.box_decoration_break = BoxDecorationBreak::Slice,
+                "clone" => dimensions.box_decoration_break = BoxDecorationBreak::Clone,
+                _ => {}
+            }
+        }
+
+        if let Some(contain_intrinsic_size) = style.get("contain-intrinsic-size") {
+            let parts: Vec<&str> = contain_intrinsic_size.trim().split_whitespace().collect();
+            if parts.len() >= 1 {
+                if parts[0] != "none" && parts[0] != "auto" {
+                    let size = self.parse_length_with_font_size(parts[0], 16.0);
+                    dimensions.contain_intrinsic_size.width = Some(size);
+                    if parts.len() >= 2 {
+                        let height = self.parse_length_with_font_size(parts[1], 16.0);
+                        dimensions.contain_intrinsic_size.height = Some(height);
+                    }
+                }
+            }
+        }
+
+        if let Some(content_visibility) = style.get("content-visibility") {
+            match content_visibility.trim() {
+                "visible" => dimensions.content_visibility = ContentVisibility::Visible,
+                "hidden" => dimensions.content_visibility = ContentVisibility::Hidden,
+                "auto" => dimensions.content_visibility = ContentVisibility::Auto,
+                _ => {}
+            }
+        }
+
+        if let Some(inset) = style.get("inset") {
+            let parts: Vec<&str> = inset.trim().split_whitespace().collect();
+            match parts.len() {
+                1 => {
+                    let value = self.parse_length(parts[0]);
+                    dimensions.position.top = Some(value);
+                    dimensions.position.right = Some(value);
+                    dimensions.position.bottom = Some(value);
+                    dimensions.position.left = Some(value);
+                }
+                2 => {
+                    let vertical = self.parse_length(parts[0]);
+                    let horizontal = self.parse_length(parts[1]);
+                    dimensions.position.top = Some(vertical);
+                    dimensions.position.bottom = Some(vertical);
+                    dimensions.position.left = Some(horizontal);
+                    dimensions.position.right = Some(horizontal);
+                }
+                3 => {
+                    let top = self.parse_length(parts[0]);
+                    let horizontal = self.parse_length(parts[1]);
+                    let bottom = self.parse_length(parts[2]);
+                    dimensions.position.top = Some(top);
+                    dimensions.position.right = Some(horizontal);
+                    dimensions.position.bottom = Some(bottom);
+                    dimensions.position.left = Some(horizontal);
+                }
+                4 => {
+                    dimensions.position.top = Some(self.parse_length(parts[0]));
+                    dimensions.position.right = Some(self.parse_length(parts[1]));
+                    dimensions.position.bottom = Some(self.parse_length(parts[2]));
+                    dimensions.position.left = Some(self.parse_length(parts[3]));
+                }
                 _ => {}
             }
         }
@@ -1590,6 +2130,465 @@ impl LayoutEngine {
                 dimensions.line_height = Some(font_size * 1.5);
             } else if let Ok(ratio) = value.parse::<f32>() {
                 dimensions.line_height = Some(font_size * ratio);
+            }
+        }
+
+        if let Some(writing_mode) = style.get("writing-mode") {
+            match writing_mode.trim() {
+                "horizontal-tb" => dimensions.writing_mode = WritingMode::HorizontalTb,
+                "vertical-lr" => dimensions.writing_mode = WritingMode::VerticalLr,
+                "vertical-rl" => dimensions.writing_mode = WritingMode::VerticalRl,
+                _ => {}
+            }
+        }
+
+        if let Some(direction) = style.get("direction") {
+            match direction.trim() {
+                "ltr" => dimensions.direction = Direction::Ltr,
+                "rtl" => dimensions.direction = Direction::Rtl,
+                _ => {}
+            }
+        }
+
+        if let Some(word_break) = style.get("word-break") {
+            match word_break.trim() {
+                "normal" => dimensions.word_break = WordBreakMode::Normal,
+                "break-all" => dimensions.word_break = WordBreakMode::BreakAll,
+                "break-word" => dimensions.word_break = WordBreakMode::BreakWord,
+                "keep-all" => dimensions.word_break = WordBreakMode::KeepAll,
+                _ => {}
+            }
+        }
+
+        if let Some(hyphens) = style.get("hyphens") {
+            match hyphens.trim() {
+                "none" => dimensions.hyphens = HyphensMode::None,
+                "manual" => dimensions.hyphens = HyphensMode::Manual,
+                "auto" => dimensions.hyphens = HyphensMode::Auto,
+                _ => {}
+            }
+        }
+
+        if let Some(direction) = style.get("direction") {
+            match direction.trim() {
+                "ltr" => dimensions.direction = Direction::Ltr,
+                "rtl" => dimensions.direction = Direction::Rtl,
+                _ => {}
+            }
+        }
+
+        if let Some(text_indent) = style.get("text-indent") {
+            let parts: Vec<&str> = text_indent.trim().split_whitespace().collect();
+            if !parts.is_empty() {
+                if let Ok(value) = parts[0].parse::<f32>() {
+                    dimensions.text_indent = value;
+                    if parts.len() > 1 {
+                        match parts[1] {
+                            "each-line" => dimensions.text_indent_mode = TextIndentMode::EachLine,
+                            "hanging" => dimensions.text_indent_mode = TextIndentMode::Hanging,
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        }
+
+        if let Some(text_align_last) = style.get("text-align-last") {
+            match text_align_last.trim() {
+                "auto" => dimensions.text_align_last = TextAlignLast::Auto,
+                "left" => dimensions.text_align_last = TextAlignLast::Left,
+                "right" => dimensions.text_align_last = TextAlignLast::Right,
+                "center" => dimensions.text_align_last = TextAlignLast::Center,
+                "justify" => dimensions.text_align_last = TextAlignLast::Justify,
+                _ => {}
+            }
+        }
+
+        if let Some(text_justify) = style.get("text-justify") {
+            match text_justify.trim() {
+                "none" => dimensions.text_justify = TextJustify::None,
+                "auto" => dimensions.text_justify = TextJustify::Auto,
+                "inter-word" => dimensions.text_justify = TextJustify::InterWord,
+                "inter-character" => dimensions.text_justify = TextJustify::InterCharacter,
+                _ => {}
+            }
+        }
+
+        if let Some(unicode_bidi) = style.get("unicode-bidi") {
+            match unicode_bidi.trim() {
+                "normal" => dimensions.unicode_bidi = UnicodeBidi::Normal,
+                "embed" => dimensions.unicode_bidi = UnicodeBidi::Embed,
+                "isolate" => dimensions.unicode_bidi = UnicodeBidi::Isolate,
+                "bidi-override" => dimensions.unicode_bidi = UnicodeBidi::BidiOverride,
+                "isolate-override" => dimensions.unicode_bidi = UnicodeBidi::IsolateOverride,
+                "plaintext" => dimensions.unicode_bidi = UnicodeBidi::Plaintext,
+                _ => {}
+            }
+        }
+
+        if let Some(font_variant_caps) = style.get("font-variant-caps").or_else(|| style.get("font-variant")) {
+            match font_variant_caps.trim() {
+                "normal" => dimensions.font_variant_caps = FontVariantCaps::Normal,
+                "small-caps" => dimensions.font_variant_caps = FontVariantCaps::SmallCaps,
+                "all-small-caps" => dimensions.font_variant_caps = FontVariantCaps::AllSmallCaps,
+                "petite-caps" => dimensions.font_variant_caps = FontVariantCaps::PetiteCaps,
+                "all-petite-caps" => dimensions.font_variant_caps = FontVariantCaps::AllPetiteCaps,
+                "unicase" => dimensions.font_variant_caps = FontVariantCaps::Unicase,
+                "titling-caps" => dimensions.font_variant_caps = FontVariantCaps::TitlingCaps,
+                _ => {}
+            }
+        }
+
+        if let Some(font_kerning) = style.get("font-kerning") {
+            match font_kerning.trim() {
+                "auto" => dimensions.font_kerning = FontKerning::Auto,
+                "normal" => dimensions.font_kerning = FontKerning::Normal,
+                "none" => dimensions.font_kerning = FontKerning::None,
+                _ => {}
+            }
+        }
+
+        if let Some(transition_property) = style.get("transition-property") {
+            match transition_property.trim() {
+                "all" => dimensions.transition_property = TransitionProperty::All,
+                "none" => dimensions.transition_property = TransitionProperty::None,
+                _ => dimensions.transition_property = TransitionProperty::All
+            }
+        }
+
+        if let Some(transition_duration) = style.get("transition-duration") {
+            let duration_str = transition_duration.trim().trim_end_matches('s');
+            if let Ok(duration) = duration_str.parse::<f32>() {
+                dimensions.transition_duration = duration * 1000.0;
+            }
+        }
+
+        if let Some(transition_delay) = style.get("transition-delay") {
+            let delay_str = transition_delay.trim().trim_end_matches('s');
+            if let Ok(delay) = delay_str.parse::<f32>() {
+                dimensions.transition_delay = delay * 1000.0;
+            }
+        }
+
+        if let Some(timing_function) = style.get("transition-timing-function").or_else(|| style.get("animation-timing-function")) {
+            match timing_function.trim() {
+                "linear" => {
+                    dimensions.transition_timing_function = TimingFunction::Linear;
+                    dimensions.animation_timing_function = TimingFunction::Linear;
+                }
+                "ease" => {
+                    dimensions.transition_timing_function = TimingFunction::Ease;
+                    dimensions.animation_timing_function = TimingFunction::Ease;
+                }
+                "ease-in" => {
+                    dimensions.transition_timing_function = TimingFunction::EaseIn;
+                    dimensions.animation_timing_function = TimingFunction::EaseIn;
+                }
+                "ease-out" => {
+                    dimensions.transition_timing_function = TimingFunction::EaseOut;
+                    dimensions.animation_timing_function = TimingFunction::EaseOut;
+                }
+                "ease-in-out" => {
+                    dimensions.transition_timing_function = TimingFunction::EaseInOut;
+                    dimensions.animation_timing_function = TimingFunction::EaseInOut;
+                }
+                "step-start" => {
+                    dimensions.transition_timing_function = TimingFunction::StepStart;
+                    dimensions.animation_timing_function = TimingFunction::StepStart;
+                }
+                "step-end" => {
+                    dimensions.transition_timing_function = TimingFunction::StepEnd;
+                    dimensions.animation_timing_function = TimingFunction::StepEnd;
+                }
+                _ => {}
+            }
+        }
+
+        if let Some(animation_name) = style.get("animation-name") {
+            dimensions.animation_name = animation_name.trim().to_string();
+        }
+
+        if let Some(animation_duration) = style.get("animation-duration") {
+            let duration_str = animation_duration.trim().trim_end_matches('s');
+            if let Ok(duration) = duration_str.parse::<f32>() {
+                dimensions.animation_duration = duration * 1000.0;
+            }
+        }
+
+        if let Some(animation_delay) = style.get("animation-delay") {
+            let delay_str = animation_delay.trim().trim_end_matches('s');
+            if let Ok(delay) = delay_str.parse::<f32>() {
+                dimensions.animation_delay = delay * 1000.0;
+            }
+        }
+
+        if let Some(iteration_count) = style.get("animation-iteration-count") {
+            match iteration_count.trim() {
+                "infinite" => dimensions.animation_iteration_count = f32::INFINITY,
+                count => if let Ok(c) = count.parse::<f32>() {
+                    dimensions.animation_iteration_count = c;
+                }
+            }
+        }
+
+        if let Some(direction) = style.get("animation-direction") {
+            match direction.trim() {
+                "normal" => dimensions.animation_direction = AnimationDirection::Normal,
+                "reverse" => dimensions.animation_direction = AnimationDirection::Reverse,
+                "alternate" => dimensions.animation_direction = AnimationDirection::Alternate,
+                "alternate-reverse" => dimensions.animation_direction = AnimationDirection::AlternateReverse,
+                _ => {}
+            }
+        }
+
+        if let Some(fill_mode) = style.get("animation-fill-mode") {
+            match fill_mode.trim() {
+                "none" => dimensions.animation_fill_mode = AnimationFillMode::None,
+                "forwards" => dimensions.animation_fill_mode = AnimationFillMode::Forwards,
+                "backwards" => dimensions.animation_fill_mode = AnimationFillMode::Backwards,
+                "both" => dimensions.animation_fill_mode = AnimationFillMode::Both,
+                _ => {}
+            }
+        }
+
+        if let Some(play_state) = style.get("animation-play-state") {
+            match play_state.trim() {
+                "running" => dimensions.animation_play_state = AnimationPlayState::Running,
+                "paused" => dimensions.animation_play_state = AnimationPlayState::Paused,
+                _ => {}
+            }
+        }
+
+        if let Some(text_decoration) = style.get("text-decoration-line").or_else(|| style.get("text-decoration")) {
+            let decorations: Vec<&str> = text_decoration.split_whitespace().collect();
+            let mut has_underline = false;
+            let mut has_overline = false;
+            let mut has_line_through = false;
+
+            for dec in &decorations {
+                match *dec {
+                    "underline" => has_underline = true,
+                    "overline" => has_overline = true,
+                    "line-through" => has_line_through = true,
+                    "none" => {},
+                    _ => {}
+                }
+            }
+
+            dimensions.text_decoration_line = match (has_underline, has_overline, has_line_through) {
+                (false, false, false) => TextDecorationLine::None,
+                (true, false, false) => TextDecorationLine::Underline,
+                (false, true, false) => TextDecorationLine::Overline,
+                (false, false, true) => TextDecorationLine::LineThrough,
+                (true, true, false) => TextDecorationLine::UnderlineOverline,
+                (true, false, true) => TextDecorationLine::UnderlineLineThrough,
+                (false, true, true) => TextDecorationLine::OverlineLineThrough,
+                (true, true, true) => TextDecorationLine::UnderlineLineThrough,
+            };
+        }
+
+        if let Some(text_decoration_color) = style.get("text-decoration-color") {
+            dimensions.text_decoration_color = Color::parse(text_decoration_color).unwrap_or(Color::new(0.0, 0.0, 0.0, 1.0));
+        } else {
+            dimensions.text_decoration_color = Color::new(0.0, 0.0, 0.0, 1.0);
+        }
+
+        if let Some(text_decoration_style) = style.get("text-decoration-style") {
+            match text_decoration_style.trim() {
+                "solid" => dimensions.text_decoration_style = BorderStyle::Solid,
+                "double" => dimensions.text_decoration_style = BorderStyle::Double,
+                "dotted" => dimensions.text_decoration_style = BorderStyle::Dotted,
+                "dashed" => dimensions.text_decoration_style = BorderStyle::Dashed,
+                "wavy" => dimensions.text_decoration_style = BorderStyle::Dotted,
+                _ => dimensions.text_decoration_style = BorderStyle::Solid,
+            }
+        } else {
+            dimensions.text_decoration_style = BorderStyle::Solid;
+        }
+
+        if let Some(text_overflow) = style.get("text-overflow") {
+            match text_overflow.trim() {
+                "clip" => dimensions.text_overflow = TextOverflow::Clip,
+                "ellipsis" => dimensions.text_overflow = TextOverflow::Ellipsis,
+                _ => {}
+            }
+        }
+
+        if let Some(opacity) = style.get("opacity") {
+            if let Ok(value) = opacity.trim().parse::<f32>() {
+                dimensions.opacity = value.clamp(0.0, 1.0);
+            } else if opacity.trim() == "1" || opacity.trim() == "1.0" {
+                dimensions.opacity = 1.0;
+            } else if opacity.trim() == "0" || opacity.trim() == "0.0" {
+                dimensions.opacity = 0.0;
+            } else {
+                dimensions.opacity = 1.0;
+            }
+        } else {
+            dimensions.opacity = 1.0;
+        }
+
+        if let Some(mix_blend_mode) = style.get("mix-blend-mode") {
+            match mix_blend_mode.trim() {
+                "normal" => dimensions.mix_blend_mode = BlendMode::Normal,
+                "multiply" => dimensions.mix_blend_mode = BlendMode::Multiply,
+                "screen" => dimensions.mix_blend_mode = BlendMode::Screen,
+                "overlay" => dimensions.mix_blend_mode = BlendMode::Overlay,
+                "darken" => dimensions.mix_blend_mode = BlendMode::Darken,
+                "lighten" => dimensions.mix_blend_mode = BlendMode::Lighten,
+                "color-dodge" => dimensions.mix_blend_mode = BlendMode::ColorDodge,
+                "color-burn" => dimensions.mix_blend_mode = BlendMode::ColorBurn,
+                "hard-light" => dimensions.mix_blend_mode = BlendMode::HardLight,
+                "soft-light" => dimensions.mix_blend_mode = BlendMode::SoftLight,
+                "difference" => dimensions.mix_blend_mode = BlendMode::Difference,
+                "exclusion" => dimensions.mix_blend_mode = BlendMode::Exclusion,
+                _ => {}
+            }
+        }
+
+        if let Some(filter) = style.get("filter") {
+            let filter_str = filter.trim();
+            if filter_str != "none" && !filter_str.is_empty() {
+                let filters: Vec<&str> = filter_str.split_whitespace().collect();
+                for f in &filters {
+                    let f_lower = f.to_lowercase();
+                    if f_lower.starts_with("blur(") && f_lower.ends_with(')') {
+                        let value_str = &f_lower[5..f_lower.len()-1];
+                        if let Ok(val) = value_str.parse::<f32>() {
+                            dimensions.filters.push(FilterValue { filter_type: "blur".to_string(), value: val });
+                        }
+                    } else if f_lower.starts_with("brightness(") && f_lower.ends_with(')') {
+                        let value_str = &f_lower[11..f_lower.len()-1];
+                        if let Ok(val) = value_str.parse::<f32>() {
+                            dimensions.filters.push(FilterValue { filter_type: "brightness".to_string(), value: val });
+                        }
+                    } else if f_lower.starts_with("contrast(") && f_lower.ends_with(')') {
+                        let value_str = &f_lower[9..f_lower.len()-1];
+                        if let Ok(val) = value_str.parse::<f32>() {
+                            dimensions.filters.push(FilterValue { filter_type: "contrast".to_string(), value: val });
+                        }
+                    } else if f_lower.starts_with("grayscale(") && f_lower.ends_with(')') {
+                        let value_str = &f_lower[10..f_lower.len()-1];
+                        if let Ok(val) = value_str.parse::<f32>() {
+                            dimensions.filters.push(FilterValue { filter_type: "grayscale".to_string(), value: val });
+                        }
+                    } else if f_lower.starts_with("sepia(") && f_lower.ends_with(')') {
+                        let value_str = &f_lower[6..f_lower.len()-1];
+                        if let Ok(val) = value_str.parse::<f32>() {
+                            dimensions.filters.push(FilterValue { filter_type: "sepia".to_string(), value: val });
+                        }
+                    } else if f_lower.starts_with("saturate(") && f_lower.ends_with(')') {
+                        let value_str = &f_lower[9..f_lower.len()-1];
+                        if let Ok(val) = value_str.parse::<f32>() {
+                            dimensions.filters.push(FilterValue { filter_type: "saturate".to_string(), value: val });
+                        }
+                    } else if f_lower.starts_with("hue-rotate(") && f_lower.ends_with(')') {
+                        let value_str = &f_lower[11..f_lower.len()-1];
+                        if let Ok(val) = value_str.parse::<f32>() {
+                            dimensions.filters.push(FilterValue { filter_type: "hue-rotate".to_string(), value: val });
+                        }
+                    } else if f_lower.starts_with("invert(") && f_lower.ends_with(')') {
+                        let value_str = &f_lower[7..f_lower.len()-1];
+                        if let Ok(val) = value_str.parse::<f32>() {
+                            dimensions.filters.push(FilterValue { filter_type: "invert".to_string(), value: val });
+                        }
+                    } else if f_lower.starts_with("opacity(") && f_lower.ends_with(')') {
+                        let value_str = &f_lower[8..f_lower.len()-1];
+                        if let Ok(val) = value_str.parse::<f32>() {
+                            dimensions.filters.push(FilterValue { filter_type: "opacity".to_string(), value: val });
+                        }
+                    }
+                }
+            }
+        }
+
+        if let Some(isolation) = style.get("isolation") {
+            dimensions.isolation = if isolation.trim() == "isolate" {
+                Isolation::Isolate
+            } else {
+                Isolation::Auto
+            };
+        }
+
+        if let Some(backdrop_filter) = style.get("backdrop-filter") {
+            let filter_str = backdrop_filter.trim();
+            if filter_str != "none" && !filter_str.is_empty() {
+                let filters: Vec<&str> = filter_str.split_whitespace().collect();
+                for f in &filters {
+                    let f_lower = f.to_lowercase();
+                    if f_lower.starts_with("blur(") && f_lower.ends_with(')') {
+                        let value_str = &f_lower[5..f_lower.len()-1];
+                        if let Ok(val) = value_str.parse::<f32>() {
+                            dimensions.backdrop_filters.push(FilterValue { filter_type: "blur".to_string(), value: val });
+                        }
+                    } else if f_lower.starts_with("brightness(") && f_lower.ends_with(')') {
+                        let value_str = &f_lower[11..f_lower.len()-1];
+                        if let Ok(val) = value_str.parse::<f32>() {
+                            dimensions.backdrop_filters.push(FilterValue { filter_type: "brightness".to_string(), value: val });
+                        }
+                    }
+                }
+            }
+        }
+
+        if let Some(scroll_behavior) = style.get("scroll-behavior") {
+            match scroll_behavior.trim() {
+                "auto" => dimensions.scroll_behavior = ScrollBehavior::Auto,
+                "smooth" => dimensions.scroll_behavior = ScrollBehavior::Smooth,
+                _ => {}
+            }
+        }
+
+        if let Some(overscroll_behavior) = style.get("overscroll-behavior") {
+            match overscroll_behavior.trim() {
+                "auto" => dimensions.overscroll_behavior = OverscrollBehavior::Auto,
+                "contain" => dimensions.overscroll_behavior = OverscrollBehavior::Contain,
+                "none" => dimensions.overscroll_behavior = OverscrollBehavior::None,
+                _ => {}
+            }
+        }
+
+        if let Some(scroll_snap_type) = style.get("scroll-snap-type") {
+            match scroll_snap_type.trim() {
+                "none" => dimensions.scroll_snap_type = ScrollSnapType::None,
+                "x" => dimensions.scroll_snap_type = ScrollSnapType::X,
+                "y" => dimensions.scroll_snap_type = ScrollSnapType::Y,
+                "block" => dimensions.scroll_snap_type = ScrollSnapType::Block,
+                "inline" => dimensions.scroll_snap_type = ScrollSnapType::Inline,
+                "both" => dimensions.scroll_snap_type = ScrollSnapType::Both,
+                _ => {}
+            }
+        }
+
+        if let Some(scroll_snap_align) = style.get("scroll-snap-align") {
+            match scroll_snap_align.trim() {
+                "none" => dimensions.scroll_snap_align = ScrollSnapAlign::None,
+                "start" => dimensions.scroll_snap_align = ScrollSnapAlign::Start,
+                "center" => dimensions.scroll_snap_align = ScrollSnapAlign::Center,
+                "end" => dimensions.scroll_snap_align = ScrollSnapAlign::End,
+                _ => {}
+            }
+        }
+
+        if let Some(background_blend_mode) = style.get("background-blend-mode") {
+            match background_blend_mode.trim() {
+                "normal" => dimensions.background_blend_mode = BackgroundBlendMode::Normal,
+                "multiply" => dimensions.background_blend_mode = BackgroundBlendMode::Multiply,
+                "screen" => dimensions.background_blend_mode = BackgroundBlendMode::Screen,
+                "overlay" => dimensions.background_blend_mode = BackgroundBlendMode::Overlay,
+                "darken" => dimensions.background_blend_mode = BackgroundBlendMode::Darken,
+                "lighten" => dimensions.background_blend_mode = BackgroundBlendMode::Lighten,
+                "color-dodge" => dimensions.background_blend_mode = BackgroundBlendMode::ColorDodge,
+                "color-burn" => dimensions.background_blend_mode = BackgroundBlendMode::ColorBurn,
+                "hard-light" => dimensions.background_blend_mode = BackgroundBlendMode::HardLight,
+                "soft-light" => dimensions.background_blend_mode = BackgroundBlendMode::SoftLight,
+                "difference" => dimensions.background_blend_mode = BackgroundBlendMode::Difference,
+                "exclusion" => dimensions.background_blend_mode = BackgroundBlendMode::Exclusion,
+                "hue" => dimensions.background_blend_mode = BackgroundBlendMode::Hue,
+                "saturation" => dimensions.background_blend_mode = BackgroundBlendMode::Saturation,
+                "color" => dimensions.background_blend_mode = BackgroundBlendMode::Color,
+                "luminosity" => dimensions.background_blend_mode = BackgroundBlendMode::Luminosity,
+                _ => {}
             }
         }
 
@@ -2174,6 +3173,30 @@ impl LayoutEngine {
         }
 
         if value.starts_with("calc(") && value.ends_with(')') {
+            if let Some(result) = self.parse_calc(value, 800.0) {
+                return result;
+            }
+            return 0.0;
+        }
+
+        if value.starts_with("clamp(") && value.ends_with(')') {
+            if let Some(result) = self.parse_clamp(value, 800.0) {
+                return result;
+            }
+            return 0.0;
+        }
+
+        if value.starts_with("min(") && value.ends_with(')') {
+            if let Some(result) = self.parse_min_max(value, 800.0, true) {
+                return result;
+            }
+            return 0.0;
+        }
+
+        if value.starts_with("max(") && value.ends_with(')') {
+            if let Some(result) = self.parse_min_max(value, 800.0, false) {
+                return result;
+            }
             return 0.0;
         }
 
@@ -2194,6 +3217,46 @@ impl LayoutEngine {
         if value.ends_with("rem") {
             let rem: f32 = value.trim_end_matches("rem").parse().unwrap_or(1.0);
             return rem * 16.0;
+        }
+
+        if value.ends_with("vw") {
+            let vw: f32 = value.trim_end_matches("vw").parse().unwrap_or(0.0);
+            return vw * 8.0;
+        }
+
+        if value.ends_with("vh") {
+            let vh: f32 = value.trim_end_matches("vh").parse().unwrap_or(0.0);
+            return vh * 6.0;
+        }
+
+        if value.ends_with("vmin") {
+            let vmin: f32 = value.trim_end_matches("vmin").parse().unwrap_or(0.0);
+            return vmin * 6.0;
+        }
+
+        if value.ends_with("vmax") {
+            let vmax: f32 = value.trim_end_matches("vmax").parse().unwrap_or(0.0);
+            return vmax * 8.0;
+        }
+
+        if value.ends_with("pt") {
+            let pt: f32 = value.trim_end_matches("pt").parse().unwrap_or(0.0);
+            return pt * 1.33333;
+        }
+
+        if value.ends_with("cm") {
+            let cm: f32 = value.trim_end_matches("cm").parse().unwrap_or(0.0);
+            return cm * 37.7953;
+        }
+
+        if value.ends_with("mm") {
+            let mm: f32 = value.trim_end_matches("mm").parse().unwrap_or(0.0);
+            return mm * 3.77953;
+        }
+
+        if value.ends_with("in") {
+            let inch: f32 = value.trim_end_matches("in").parse().unwrap_or(0.0);
+            return inch * 96.0;
         }
 
         value.parse().unwrap_or(0.0)
@@ -2307,6 +3370,51 @@ impl LayoutEngine {
         }
     }
 
+    fn parse_clamp(&self, value: &str, _containing_block_size: f32) -> Option<f32> {
+        if !value.starts_with("clamp(") || !value.ends_with(')') {
+            return None;
+        }
+
+        let inner = &value[6..value.len()-1];
+        let parts: Vec<&str> = inner.split(',').collect();
+
+        if parts.len() != 3 {
+            return None;
+        }
+
+        let min_val = self.parse_length_with_font_size(parts[0].trim(), 16.0);
+        let preferred_val = self.parse_length_with_font_size(parts[1].trim(), 16.0);
+        let max_val = self.parse_length_with_font_size(parts[2].trim(), 16.0);
+
+        Some(preferred_val.clamp(min_val, max_val))
+    }
+
+    fn parse_min_max(&self, value: &str, _containing_block_size: f32, is_min: bool) -> Option<f32> {
+        let func_name = if is_min { "min(" } else { "max(" };
+        let name_len = func_name.len();
+
+        if !value.starts_with(func_name) || !value.ends_with(')') {
+            return None;
+        }
+
+        let inner = &value[name_len..value.len()-1];
+        let parts: Vec<&str> = inner.split(',').collect();
+
+        if parts.is_empty() {
+            return None;
+        }
+
+        let values: Vec<f32> = parts.iter()
+            .map(|p| self.parse_length_with_font_size(p.trim(), 16.0))
+            .collect();
+
+        if is_min {
+            Some(values.into_iter().fold(f32::INFINITY, f32::min))
+        } else {
+            Some(values.into_iter().fold(f32::NEG_INFINITY, f32::max))
+        }
+    }
+
     fn resolve_percentage(&self, value: f32, containing_block_size: f32) -> f32 {
         if value < 0.0 && value > -10000.0 {
             let percent = -value;
@@ -2408,6 +3516,23 @@ impl LayoutEngine {
             layout_box.content_rect = Rect::new(0.0, 0.0, 0.0, 0.0);
             return;
         }
+
+        if matches!(layout_box.dimensions.content_visibility, ContentVisibility::Hidden) {
+            if let Some(width) = layout_box.dimensions.contain_intrinsic_size.width {
+                if let Some(height) = layout_box.dimensions.contain_intrinsic_size.height {
+                    layout_box.content_rect = Rect::new(
+                        containing_block.x + layout_box.dimensions.margin.left,
+                        containing_block.y + layout_box.dimensions.margin.top,
+                        width,
+                        height,
+                    );
+                    return;
+                }
+            } else {
+                layout_box.content_rect = Rect::new(0.0, 0.0, 0.0, 0.0);
+                return;
+            }
+        }
         
         if position_type == PositionType::Absolute || position_type == PositionType::Fixed {
             self.layout_absolute(layout_box, containing_block);
@@ -2441,6 +3566,11 @@ impl LayoutEngine {
 
         if display == DisplayType::TableCell {
             self.layout_table_cell(layout_box, containing_block);
+            return;
+        }
+
+        if display == DisplayType::TableColumnGroup || display == DisplayType::TableColumn {
+            layout_box.content_rect = Rect::new(0.0, 0.0, 0.0, 0.0);
             return;
         }
 
@@ -3180,6 +4310,17 @@ impl LayoutEngine {
         );
     }
 
+    fn calculate_baseline(&self, layout_box: &LayoutBox) -> f32 {
+        let text = self.get_text_content(layout_box);
+        if !text.is_empty() {
+            let font_size = self.get_font_size(&layout_box.style);
+            let metrics = crate::text_metrics::measure_text(&text, font_size);
+            metrics.ascent.abs()
+        } else {
+            layout_box.content_rect.height * 0.8
+        }
+    }
+
     fn layout_flex(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
         let flex_direction = self.get_flex_direction(&layout_box.style);
         let flex_wrap = self.get_flex_wrap(&layout_box.style);
@@ -3518,25 +4659,22 @@ impl LayoutEngine {
                 main_gap,
             );
 
+            let mut baseline_offsets: Vec<f32> = Vec::with_capacity(line.len());
+            let mut max_baseline: f32 = 0.0;
+
             for (item_idx, &i) in line.iter().enumerate() {
                 let item = &all_items[i];
                 let child = &mut layout_box.children[item.child_idx];
                 
                 let item_align = item.align_self.unwrap_or(align_items);
-                let cross_offset_for_item = match item_align {
-                    AlignItems::FlexStart => 0.0,
-                    AlignItems::FlexEnd => container_cross_size - item.cross_size,
-                    AlignItems::Center => (container_cross_size - item.cross_size) / 2.0,
-                    AlignItems::Stretch | AlignItems::Baseline => 0.0,
-                };
                 
                 let child_x = if is_row {
                     content_start_x + main_offsets[item_idx] + child.dimensions.margin.left
                 } else {
-                    content_start_x + current_cross_offset + cross_offset_for_item + item.cross_margin_before
+                    content_start_x + current_cross_offset + item.cross_margin_before
                 };
                 let child_y = if is_row {
-                    content_start_y + current_cross_offset + cross_offset_for_item + item.cross_margin_before
+                    content_start_y + current_cross_offset + item.cross_margin_before
                 } else {
                     content_start_y + main_offsets[item_idx] + child.dimensions.margin.top
                 };
@@ -3556,6 +4694,48 @@ impl LayoutEngine {
                     child.content_rect.width = item.main_size;
                 } else {
                     child.content_rect.height = item.main_size;
+                }
+
+                let baseline = if matches!(item_align, AlignItems::Baseline) && is_row {
+                    self.calculate_baseline(child)
+                } else {
+                    0.0
+                };
+                baseline_offsets.push(baseline);
+                max_baseline = max_baseline.max(baseline);
+            }
+
+            for (item_idx, &i) in line.iter().enumerate() {
+                let item = &all_items[i];
+                let child = &mut layout_box.children[item.child_idx];
+                
+                let item_align = item.align_self.unwrap_or(align_items);
+                let cross_offset_for_item = match item_align {
+                    AlignItems::FlexStart => 0.0,
+                    AlignItems::FlexEnd => container_cross_size - item.cross_size,
+                    AlignItems::Center => (container_cross_size - item.cross_size) / 2.0,
+                    AlignItems::Stretch => 0.0,
+                    AlignItems::Baseline => {
+                        if is_row {
+                            max_baseline - baseline_offsets[item_idx]
+                        } else {
+                            0.0
+                        }
+                    }
+                };
+
+                if matches!(item_align, AlignItems::Baseline) || matches!(item_align, AlignItems::Stretch) {
+                    if is_row {
+                        child.content_rect.y += cross_offset_for_item;
+                    } else {
+                        child.content_rect.x += cross_offset_for_item;
+                    }
+                } else {
+                    if is_row {
+                        child.content_rect.y += cross_offset_for_item;
+                    } else {
+                        child.content_rect.x += cross_offset_for_item;
+                    }
                 }
                 
                 let child_position = self.get_position_type(&child.style);
@@ -3987,6 +5167,113 @@ impl LayoutEngine {
         }
     }
 
+    fn get_grid_auto_flow(&self, style: &ComputedStyle) -> GridAutoFlow {
+        match style.get("grid-auto-flow") {
+            Some(value) => {
+                let value = value.trim().to_lowercase();
+                if value.contains("dense") {
+                    if value.contains("column") {
+                        GridAutoFlow::ColumnDense
+                    } else {
+                        GridAutoFlow::RowDense
+                    }
+                } else if value == "column" {
+                    GridAutoFlow::Column
+                } else {
+                    GridAutoFlow::Row
+                }
+            }
+            None => GridAutoFlow::Row,
+        }
+    }
+
+    fn get_grid_template_areas(&self, style: &ComputedStyle) -> (Vec<Vec<String>>, Vec<GridArea>) {
+        match style.get("grid-template-areas") {
+            Some(value) => self.parse_grid_template_areas(value),
+            None => (Vec::new(), Vec::new()),
+        }
+    }
+
+    fn parse_grid_template_areas(&self, value: &str) -> (Vec<Vec<String>>, Vec<GridArea>) {
+        let rows: Vec<&str> = value.split('"').filter(|s| !s.trim().is_empty()).collect();
+        
+        if rows.is_empty() {
+            return (Vec::new(), Vec::new());
+        }
+
+        let mut grid: Vec<Vec<String>> = Vec::new();
+        for row in &rows {
+            let areas: Vec<String> = row.split_whitespace().map(|s| s.to_string()).collect();
+            grid.push(areas);
+        }
+
+        let _num_columns = grid.iter().map(|r| r.len()).max().unwrap_or(0);
+        let _num_rows = grid.len();
+
+        let mut area_map: std::collections::HashMap<String, GridArea> = std::collections::HashMap::new();
+
+        for (row_idx, row) in grid.iter().enumerate() {
+            for (col_idx, area_name) in row.iter().enumerate() {
+                if area_name == "." {
+                    continue;
+                }
+
+                if let Some(area) = area_map.get_mut(area_name) {
+                    area.column_end = (col_idx + 1).max(area.column_end);
+                    area.row_end = (row_idx + 1).max(area.row_end);
+                } else {
+                    area_map.insert(area_name.clone(), GridArea {
+                        name: area_name.clone(),
+                        column_start: col_idx,
+                        column_end: col_idx + 1,
+                        row_start: row_idx,
+                        row_end: row_idx + 1,
+                    });
+                }
+            }
+        }
+
+        let areas: Vec<GridArea> = area_map.into_values().collect();
+        (grid, areas)
+    }
+
+    fn get_grid_area(&self, style: &ComputedStyle) -> Option<String> {
+        style.get("grid-area").map(|s| s.trim().to_string())
+    }
+
+    fn find_dense_placement(
+        &self,
+        occupied: &Vec<Vec<bool>>,
+        num_columns: usize,
+        num_rows: usize,
+        start_col: usize,
+        start_row: usize,
+        auto_flow: &GridAutoFlow,
+    ) -> (usize, usize) {
+        match auto_flow {
+            GridAutoFlow::Column | GridAutoFlow::ColumnDense => {
+                for c in 0..num_columns {
+                    for r in 0..num_rows {
+                        if !occupied[r][c] {
+                            return (c, r);
+                        }
+                    }
+                }
+                (start_col % num_columns, start_row % num_rows)
+            }
+            _ => {
+                for r in 0..num_rows {
+                    for c in 0..num_columns {
+                        if !occupied[r][c] {
+                            return (c, r);
+                        }
+                    }
+                }
+                (start_col % num_columns, start_row % num_rows)
+            }
+        }
+    }
+
     fn layout_grid(&self, layout_box: &mut LayoutBox, containing_block: &Rect) {
         let box_sizing = self.get_box_sizing(&layout_box.style);
         let template_columns = self.get_grid_template_columns(&layout_box.style);
@@ -4042,6 +5329,14 @@ impl LayoutEngine {
                 }
                 GridTrackSize::Auto => 0.0,
                 GridTrackSize::MinContent | GridTrackSize::MaxContent => 0.0,
+                GridTrackSize::Subgrid { parent_tracks, gap } => {
+                    let sub_width: f32 = parent_tracks.iter().map(|t| match t {
+                        GridTrackSize::Fixed(v) => *v,
+                        GridTrackSize::Fr(v) => if total_fr_columns > 0.0 { (available_for_fr * v / total_fr_columns).max(0.0) } else { 0.0 },
+                        _ => 0.0,
+                    }).sum();
+                    sub_width + gap * (parent_tracks.len().saturating_sub(1)) as f32
+                }
             };
         }
 
@@ -4055,6 +5350,9 @@ impl LayoutEngine {
                 GridTrackSize::Fr(_) => 0.0,
                 GridTrackSize::Auto => 0.0,
                 GridTrackSize::MinContent | GridTrackSize::MaxContent => 0.0,
+                GridTrackSize::Subgrid { parent_tracks: _, .. } => {
+                    0.0
+                }
             };
         }
 
@@ -4075,32 +5373,76 @@ impl LayoutEngine {
             .map(|(i, _)| i)
             .collect();
 
+        let auto_flow = self.get_grid_auto_flow(&layout_box.style);
+        let (_area_grid, areas) = self.get_grid_template_areas(&layout_box.style);
+        
+        let is_dense = matches!(auto_flow, GridAutoFlow::Dense | GridAutoFlow::RowDense | GridAutoFlow::ColumnDense);
+        let mut occupied: Vec<Vec<bool>> = vec![vec![false; num_columns]; num_rows];
+        
+        let area_name_to_position: std::collections::HashMap<String, (usize, usize, usize, usize)> = 
+            areas.iter().map(|a| (a.name.clone(), (a.column_start, a.column_end, a.row_start, a.row_end))).collect();
+
         let mut current_col = 0;
         let mut current_row = 0;
 
         for &child_idx in non_text_children.iter() {
             let child = &layout_box.children[child_idx];
-            let (col_start, col_end) = self.get_grid_column(&child.style);
-            let (row_start, row_end) = self.get_grid_row(&child.style);
-
+            
             let (final_col_start, final_col_end, final_row_start, final_row_end) = 
-                if col_start == 0 && col_end == 1 && row_start == 0 && row_end == 1 {
-                    let start = current_col;
-                    let end = (start + 1).min(num_columns);
-                    let row = current_row;
-                    current_col = end;
-                    if current_col >= num_columns {
-                        current_col = 0;
-                        current_row += 1;
+                if let Some(area_name) = self.get_grid_area(&child.style) {
+                    if let Some(&(cs, ce, rs, re)) = area_name_to_position.get(&area_name) {
+                        (cs.min(num_columns - 1), ce.min(num_columns), rs.min(num_rows - 1), re.min(num_rows))
+                    } else {
+                        (0, 1, 0, 1)
                     }
-                    (start, end, row, row + 1)
                 } else {
-                    let cs = col_start.min(num_columns - 1);
-                    let ce = col_end.min(num_columns);
-                    let rs = row_start.min(num_rows - 1);
-                    let re = row_end.min(num_rows);
-                    (cs, ce.max(cs + 1), rs, re.max(rs + 1))
+                    let (col_start, col_end) = self.get_grid_column(&child.style);
+                    let (row_start, row_end) = self.get_grid_row(&child.style);
+
+                    if col_start == 0 && col_end == 1 && row_start == 0 && row_end == 1 {
+                        if is_dense {
+                            let (dc, dr) = self.find_dense_placement(&occupied, num_columns, num_rows, current_col, current_row, &auto_flow);
+                            (dc, (dc + 1).min(num_columns), dr, dr + 1)
+                        } else {
+                            let start = current_col;
+                            let end = (start + 1).min(num_columns);
+                            let row = current_row;
+                            
+                            match auto_flow {
+                                GridAutoFlow::Column | GridAutoFlow::ColumnDense => {
+                                    current_row += 1;
+                                    if current_row >= num_rows {
+                                        current_row = 0;
+                                        current_col += 1;
+                                    }
+                                }
+                                _ => {
+                                    current_col = end;
+                                    if current_col >= num_columns {
+                                        current_col = 0;
+                                        current_row += 1;
+                                    }
+                                }
+                            }
+                            
+                            (start, end, row, row + 1)
+                        }
+                    } else {
+                        let cs = col_start.min(num_columns - 1);
+                        let ce = col_end.min(num_columns);
+                        let rs = row_start.min(num_rows - 1);
+                        let re = row_end.min(num_rows);
+                        (cs, ce.max(cs + 1), rs, re.max(rs + 1))
+                    }
                 };
+
+            for r in final_row_start..final_row_end.min(num_rows) {
+                for c in final_col_start..final_col_end.min(num_columns) {
+                    if r < occupied.len() && c < occupied[r].len() {
+                        occupied[r][c] = true;
+                    }
+                }
+            }
 
             let width = if final_col_end > final_col_start {
                 column_widths[final_col_start..final_col_end].iter().sum::<f32>()
@@ -4269,7 +5611,13 @@ impl LayoutEngine {
             cells: Vec<usize>,
         }
         
+        struct ColGroupInfo {
+            col_widths: Vec<f32>,
+            span: usize,
+        }
+        
         let mut rows_info: Vec<TableRowInfo> = Vec::new();
+        let mut col_groups: Vec<ColGroupInfo> = Vec::new();
         
         for (i, child) in layout_box.children.iter().enumerate() {
             if Self::is_text_only(child) {
@@ -4312,6 +5660,47 @@ impl LayoutEngine {
                         }
                     }
                 }
+                DisplayType::TableColumnGroup => {
+                    let mut group_widths: Vec<f32> = Vec::new();
+                    for col in &child.children {
+                        if Self::is_text_only(col) {
+                            continue;
+                        }
+                        let col_display = self.get_display_type(&col.style);
+                        if col_display == DisplayType::TableColumn {
+                            let width = if col.dimensions.width > 0.0 {
+                                col.dimensions.width
+                            } else {
+                                0.0
+                            };
+                            let span = if let Some(span_str) = col.style.get("span") {
+                                span_str.parse::<usize>().unwrap_or(1)
+                            } else {
+                                1
+                            };
+                            for _ in 0..span {
+                                group_widths.push(width);
+                            }
+                        }
+                    }
+                    if !group_widths.is_empty() {
+                        col_groups.push(ColGroupInfo {
+                            col_widths: group_widths.clone(),
+                            span: group_widths.len(),
+                        });
+                    }
+                }
+                DisplayType::TableColumn => {
+                    let width = if child.dimensions.width > 0.0 {
+                        child.dimensions.width
+                    } else {
+                        0.0
+                    };
+                    col_groups.push(ColGroupInfo {
+                        col_widths: vec![width],
+                        span: 1,
+                    });
+                }
                 _ => {}
             }
         }
@@ -4329,6 +5718,21 @@ impl LayoutEngine {
         
         let mut col_widths = vec![0.0_f32; num_cols];
         let mut col_min_widths = vec![0.0_f32; num_cols];
+        
+        let _total_colgroup_widths: f32 = col_groups.iter()
+            .flat_map(|g| g.col_widths.iter())
+            .take(num_cols)
+            .sum();
+        
+        for (i, group) in col_groups.iter().enumerate() {
+            let start_col = col_groups[..i].iter().map(|g| g.span).sum::<usize>();
+            for (j, &width) in group.col_widths.iter().enumerate() {
+                if start_col + j < num_cols && width > 0.0 {
+                    col_widths[start_col + j] = width;
+                    col_min_widths[start_col + j] = width;
+                }
+            }
+        }
         
         for row_info in &rows_info {
             let row_element = if row_info.row_idx < 10000 {
@@ -4374,6 +5778,7 @@ impl LayoutEngine {
             }
         }
 
+        let empty_cells_setting = layout_box.dimensions.empty_cells;
         let mut row_heights: Vec<f32> = vec![0.0; rows_info.len()];
         let mut y = content_start_y + border_spacing;
         
@@ -4382,13 +5787,6 @@ impl LayoutEngine {
             
             for (col_idx, &cell_idx) in row_info.cells.iter().enumerate() {
                 let cell_width = if col_idx < col_widths.len() { col_widths[col_idx] } else { 0.0 };
-                
-                let cell_containing_block = Rect::new(
-                    content_start_x + border_spacing,
-                    y,
-                    cell_width,
-                    containing_block.height,
-                );
                 
                 let row_element = if row_info.row_idx < 10000 {
                     &mut layout_box.children[row_info.row_idx]
@@ -4399,10 +5797,40 @@ impl LayoutEngine {
                 };
                 
                 let cell = &mut row_element.children[cell_idx];
+                
+                let is_empty_cell = cell.children.iter().all(|c| Self::is_text_only(c)) &&
+                    self.get_text_content(cell).is_empty();
+                
+                if is_empty_cell && matches!(empty_cells_setting, EmptyCells::Hide) {
+                    cell.content_rect.width = 0.0;
+                    cell.content_rect.height = 0.0;
+                    continue;
+                }
+                
+                let colspan = if let Some(colspan_str) = cell.style.get("colspan") {
+                    colspan_str.parse::<usize>().unwrap_or(1).min(num_cols - col_idx)
+                } else {
+                    1
+                };
+                
+                let actual_cell_width = if colspan > 1 && col_idx + colspan <= col_widths.len() {
+                    col_widths[col_idx..col_idx+colspan].iter().sum::<f32>() 
+                        + border_spacing * (colspan - 1) as f32
+                } else {
+                    cell_width
+                };
+                
+                let cell_containing_block = Rect::new(
+                    content_start_x + border_spacing,
+                    y,
+                    actual_cell_width.max(cell_width),
+                    containing_block.height,
+                );
+                
                 self.layout_box(cell, &cell_containing_block);
                 
                 if col_idx < col_widths.len() {
-                    cell.content_rect.width = col_widths[col_idx];
+                    cell.content_rect.width = actual_cell_width.max(cell_width);
                 }
                 
                 max_height = max_height.max(cell.content_rect.height);

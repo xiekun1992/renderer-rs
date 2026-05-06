@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animations & Transitions Test</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        h2, h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        /* Transition Properties */
+        .transition-box {
+            width: 150px;
+            height: 100px;
+            background-color: #3498db;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition-property: all;
+            transition-duration: 0.3s;
+            transition-timing-function: ease-in-out;
+            transition-delay: 0s;
+            margin-bottom: 15px;
+        }
+
+        .transition-box:hover {
+            background-color: #e74c3c;
+            transform: scale(1.1) rotate(5deg);
+            width: 200px;
+        }
+
+        .transition-duration-1s {
+            width: 120px;
+            height: 80px;
+            background-color: #9b59b6;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition-property: background-color, transform;
+            transition-duration: 1s;
+            transition-delay: 0.2s;
+            margin-bottom: 15px;
+        }
+
+        .transition-duration-1s:hover {
+            background-color: #f39c12;
+            transform: translateY(-10px);
+        }
+
+        /* Timing Functions */
+        .timing-linear {
+            width: 100px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            transition: all 0.5s linear;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+
+        .timing-ease {
+            width: 100px;
+            height: 60px;
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            transition: all 0.5s ease;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+
+        .timing-ease-in-out {
+            width: 100px;
+            height: 60px;
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            transition: all 0.5s ease-in-out;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+
+        .timing-step-start {
+            width: 100px;
+            height: 60px;
+            background: linear-gradient(135deg, #43e97b, #38f9d7);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            transition: all 0.5s step-start;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+
+        .timing-step-end {
+            width: 100px;
+            height: 60px;
+            background: linear-gradient(135deg, #fa709a, #fee140);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            transition: all 0.5s step-end;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+
+        /* Animation Properties (parsed but not animated in static render) */
+        .animated-element {
+            width: 140px;
+            height: 90px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border-radius: 10px;
+            animation-name: slideIn;
+            animation-duration: 2s;
+            animation-delay: 0.5s;
+            animation-iteration-count: 3;
+            animation-direction: alternate;
+            animation-fill-mode: both;
+            animation-play-state: running;
+            animation-timing-function: ease-in-out;
+            margin-bottom: 15px;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .animation-infinite {
+            width: 120px;
+            height: 70px;
+            background: linear-gradient(135deg, #a18cd1, #fbc2eb);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 14px;
+            animation-name: pulse;
+            animation-duration: 1.5s;
+            animation-iteration-count: infinite;
+            animation-timing-function: ease-in-out;
+            margin-bottom: 15px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+    </style>
+</head>
+<body>
+    <h2>Animations & Transitions Test</h2>
+
+    <section>
+        <h3>Transition Properties</h3>
+        <p style="margin-bottom: 15px; color: #666;">Hover over the boxes below to see transitions</p>
+
+        <div class="transition-box">
+            All Properties<br>Duration: 0.3s
+        </div>
+
+        <div class="transition-duration-1s">
+            Background & Transform<br>Duration: 1s | Delay: 0.2s
+        </div>
+    </section>
+
+    <section>
+        <h3>Timing Functions</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 15px;">
+            <div class="timing-linear">linear</div>
+            <div class="timing-ease">ease</div>
+            <div class="timing-ease-in-out">ease-in-out</div>
+            <div class="timing-step-start">step-start</div>
+            <div class="timing-step-end">step-end</div>
+        </div>
+    </section>
+
+    <section>
+        <h3>Animation Properties (Parsed)</h3>
+        <p style="margin-bottom: 15px; color: #666;">Animation properties are parsed and stored:</p>
+
+        <div class="animated-element">
+            Slide In Animation<br>
+            Duration: 2s<br>
+            Iterations: 3<br>
+            Direction: Alternate
+        </div>
+
+        <div class="animation-infinite">
+            Pulse Animation<br>
+            Infinite Loop
+        </div>
+    </section>
+
+    <section>
+        <h3>Transition Property Details</h3>
+        <table style="width: 100%; border-collapse: collapse;">
+            <tr style="background: #f8f9fa;">
+                <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Property</th>
+                <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Value</th>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">transition-property</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">all / none / specific</td>
+            </tr>
+            <tr style="background: #f8f9fa;">
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">transition-duration</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">0.3s, 1s, etc.</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">transition-delay</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">0s, 0.2s, etc.</td>
+            </tr>
+            <tr style="background: #f8f9fa;">
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">transition-timing-function</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">linear, ease, ease-in, ease-out, ease-in-out, step-start, step-end</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">animation-name</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">custom name</td>
+            </tr>
+            <tr style="background: #f8f9fa;">
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">animation-duration</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">time in seconds</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">animation-iteration-count</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">number or infinite</td>
+            </tr>
+            <tr style="background: #f8f9fa;">
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">animation-direction</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">normal, reverse, alternate, alternate-reverse</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">animation-fill-mode</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">none, forwards, backwards, both</td>
+            </tr>
+            <tr style="background: #f8f9fa;">
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">animation-play-state</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">running, paused</td>
+            </tr>
+        </table>
+    </section>
+</body>
+</html>

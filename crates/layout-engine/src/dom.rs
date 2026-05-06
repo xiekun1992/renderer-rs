@@ -12,11 +12,20 @@ pub enum NodeType {
 pub struct ElementData {
     pub tag_name: String,
     pub attributes: HashMap<String, String>,
+    pub parent: Option<std::sync::Arc<ElementData>>,
+    pub previous_sibling_element: Option<std::sync::Arc<ElementData>>,
+    pub previous_siblings: Vec<std::sync::Arc<ElementData>>,
 }
 
 impl ElementData {
     pub fn new(tag_name: String, attributes: HashMap<String, String>) -> Self {
-        Self { tag_name, attributes }
+        Self {
+            tag_name,
+            attributes,
+            parent: None,
+            previous_sibling_element: None,
+            previous_siblings: Vec::new(),
+        }
     }
 
     pub fn get_attribute(&self, name: &str) -> Option<&String> {

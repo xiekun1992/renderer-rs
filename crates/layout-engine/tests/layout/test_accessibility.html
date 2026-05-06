@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accessibility Features Test</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        h2, h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        /* Forced Color Adjust */
+        .forced-color-auto {
+            forced-color-adjust: auto;
+            padding: 15px;
+            border: 2px solid #3498db;
+            background-color: #ecf0f1;
+            margin-bottom: 15px;
+        }
+
+        .forced-color-none {
+            forced-color-adjust: none;
+            padding: 15px;
+            border: 2px solid #e74c3c;
+            background-color: #fadbd8;
+            margin-bottom: 15px;
+        }
+
+        /* Color Scheme */
+        .color-scheme-light {
+            color-scheme: light;
+            padding: 15px;
+            background: white;
+            color: #333;
+            border: 1px solid #ddd;
+            margin-bottom: 15px;
+        }
+
+        .color-scheme-dark {
+            color-scheme: dark;
+            padding: 15px;
+            background: #1a1a1a;
+            color: #f0f0f0;
+            border: 1px solid #444;
+            margin-bottom: 15px;
+        }
+
+        /* ARIA Attributes */
+        [role="button"] {
+            display: inline-block;
+            padding: 12px 24px;
+            background-color: #3498db;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        [role="button"]:hover {
+            background-color: #2980b9;
+        }
+
+        [aria-label="Close dialog"] {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        [aria-describedby="description"] {
+            border: 2px solid #27ae60;
+            padding: 15px;
+            background-color: #d5f4e6;
+            margin-top: 15px;
+        }
+
+        [aria-hidden="true"] {
+            visibility: hidden;
+            opacity: 0;
+        }
+
+        /* Tabindex */
+        .tabindex-element {
+            tabindex: 0;
+            padding: 10px;
+            border: 2px solid #9b59b6;
+            background-color: #f5eef8;
+            display: inline-block;
+            margin: 5px;
+            border-radius: 5px;
+        }
+
+        .tabindex-negative {
+            tabindex: -1;
+            padding: 10px;
+            border: 2px dashed #95a5a6;
+            background-color: #ecf0f1;
+            display: inline-block;
+            margin: 5px;
+            border-radius: 5px;
+        }
+
+        /* Content Visibility */
+        .content-visible {
+            content-visibility: visible;
+            padding: 15px;
+            background: #fff;
+            border: 1px solid #ddd;
+            margin-bottom: 10px;
+        }
+
+        .content-hidden {
+            content-visibility: hidden;
+            padding: 15px;
+            background: #eee;
+            border: 1px solid #ccc;
+            height: 100px;
+            overflow: hidden;
+        }
+
+        .content-auto {
+            content-visibility: auto;
+            padding: 15px;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+        }
+
+        /* Focus Styles */
+        .focusable:focus {
+            outline: 3px solid #3498db;
+            outline-offset: 2px;
+        }
+
+        button:focus-visible {
+            outline: 3px solid #e74c3c;
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+    <h2>Accessibility Features Test</h2>
+
+    <section>
+        <h3>Forced Color Adjust</h3>
+        <div class="forced-color-auto">
+            <strong>forced-color-adjust: auto</strong><br>
+            This element respects the user's forced color settings (high contrast mode).
+        </div>
+
+        <div class="forced-color-none">
+            <strong>forced-color-adjust: none</strong><br>
+            This element ignores the user's forced color settings and uses its own styling.
+        </div>
+    </section>
+
+    <section>
+        <h3>Color Scheme</h3>
+        <div class="color-scheme-light">
+            <strong>color-scheme: light</strong><br>
+            Light theme with dark text on light background.
+        </div>
+
+        <div class="color-scheme-dark">
+            <strong>color-scheme: dark</strong><br>
+            Dark theme with light text on dark background.
+        </div>
+    </section>
+
+    <section style="position: relative;">
+        <h3>ARIA Attributes</h3>
+
+        <div role="button" aria-label="Submit form">Button (role="button")</div>
+        <div role="button" aria-label="Cancel action">Cancel (role="button")</div>
+
+        <span aria-label="Close dialog" title="Close">×</span>
+        <p style="margin-top: 15px;">Close button with aria-label and title</p>
+
+        <div id="description" style="display: none;">
+            This is additional descriptive information for screen readers only.
+        </div>
+
+        <div aria-describedby="description">
+            <strong>Element with aria-describedby</strong><br>
+            This element has associated descriptive information linked via aria-describedby.
+        </div>
+
+        <div aria-hidden="true">
+            <strong>Hidden from assistive technology</strong><br>
+            This content is hidden from screen readers but visible visually (for decorative purposes).
+        </div>
+    </section>
+
+    <section>
+        <h3>Tabindex & Keyboard Navigation</h3>
+        <div class="tabindex-element focusable" tabindex="0">
+            Tabindex: 0 (focusable in tab order)
+        </div>
+
+        <div class="tabindex-element focusable" tabindex="0">
+            Another focusable element
+        </div>
+
+        <div class="tabindex-negative" tabindex="-1">
+            Tabindex: -1 (programmatically focusable)
+        </div>
+
+        <p style="margin-top: 15px; color: #666;">
+            Elements with tabindex="0" can be focused using Tab key.<br>
+            Elements with tabindex="-1" can only be focused programmatically.
+        </p>
+    </section>
+
+    <section>
+        <h3>Content Visibility</h3>
+        <div class="content-visible">
+            <strong>content-visibility: visible</strong><br>
+            Content is always rendered and visible.
+        </div>
+
+        <div class="content-hidden">
+            <strong>content-visibility: hidden</strong><br>
+            Content is not rendered (skips rendering for performance).
+        </div>
+
+        <div class="content-auto">
+            <strong>content-visibility: auto</strong><br>
+            Browser decides when to render based on visibility.
+        </div>
+    </section>
+
+    <section>
+        <h3>Focus & Focus Visible</h3>
+        <p style="margin-bottom: 15px;">Use Tab key to navigate and see focus styles:</p>
+
+        <input type="text" class="focusable" placeholder="Focusable input" style="padding: 10px; border: 1px solid #ccc; border-radius: 5px; width: 250px;">
+        <br><br>
+
+        <button class="focusable" style="padding: 10px 20px; background: #27ae60; color: white; border: none; border-radius: 5px; cursor: pointer;">
+            Focusable Button
+        </button>
+
+        <button style="padding: 10px 20px; background: #e67e22; color: white; border: none; border-radius: 5px; cursor: pointer; margin-left: 10px;">
+            Focus Visible Button
+        </button>
+    </section>
+
+    <section>
+        <h3>Accessibility Summary Table</h3>
+        <table style="width: 100%; border-collapse: collapse;">
+            <tr style="background: #f8f9fa;">
+                <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Feature</th>
+                <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Property/Attribute</th>
+                <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Purpose</th>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Forced Colors</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;"><code>forced-color-adjust</code></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Control high contrast mode behavior</td>
+            </tr>
+            <tr style="background: #f8f9fa;">
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Color Scheme</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;"><code>color-scheme</code></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Indicate supported color schemes</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">ARIA Roles</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;"><code>role</code></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Define semantic role for assistive tech</td>
+            </tr>
+            <tr style="background: #f8f9fa;">
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">ARIA Labels</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;"><code>aria-label</code>, <code>aria-describedby</code></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Provide accessible names and descriptions</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Hidden Content</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;"><code>aria-hidden</code></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Hide from assistive technology</td>
+            </tr>
+            <tr style="background: #f8f9fa;">
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Keyboard Navigation</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;"><code>tabindex</code></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Control keyboard focus order</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Content Visibility</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;"><code>content-visibility</code></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">Optimize rendering of off-screen content</td>
+            </tr>
+        </table>
+    </section>
+</body>
+</html>

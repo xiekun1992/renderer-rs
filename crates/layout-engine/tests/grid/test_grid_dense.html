@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Grid Auto Flow Dense Test</title>
+    <style>
+        .container {
+            display: grid;
+            grid-template-columns: repeat(3, 150px);
+            grid-template-rows: repeat(3, 100px);
+            grid-auto-flow: dense;
+            gap: 10px;
+            width: 500px;
+            margin: 20px;
+        }
+        
+        .item1 {
+            grid-column: span 2;
+            background-color: #ff6b6b;
+        }
+        
+        .item2 {
+            background-color: #4ecdc4;
+        }
+        
+        .item3 {
+            grid-row: span 2;
+            background-color: #45b7d1;
+        }
+        
+        .item4 {
+            background-color: #96ceb4;
+        }
+        
+        .item5 {
+            grid-column: span 2;
+            background-color: #ffeaa7;
+        }
+        
+        .item6 {
+            background-color: #dfe6e9;
+        }
+        
+        .item {
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="item item1">Item 1 (span 2)</div>
+        <div class="item item2">Item 2</div>
+        <div class="item item3">Item 3 (span 2 rows)</div>
+        <div class="item item4">Item 4</div>
+        <div class="item item5">Item 5 (span 2)</div>
+        <div class="item item6">Item 6</div>
+    </div>
+</body>
+</html>
